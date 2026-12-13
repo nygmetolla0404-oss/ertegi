@@ -399,7 +399,7 @@
       <div class="card route-hero"><div class="av">${ic('gift')}</div><div style="flex:1"><small class="chip">Ғажайып сандық</small><h2>${esc(p.name)}: ${n} / 10 сыйлық</h2><div class="badges"><span class="chip">${ic('star')} ${totalStars(p)} жұлдыз</span><span class="chip">${p.answers.pal} серігің</span></div></div>${n ? `<button class="btn gold" id="chCert">${ic('trophy')} Сертификат</button>` : ''}</div>
       <div class="ch-grid">${D.TALES.map((t) => { const d = taleDone(p, t.id); return `<div class="ch-item ${d ? '' : 'lock'}"><b style="color:${d ? t.color : '#b9b4a6'}">${ic(d ? 'medal' : 'lock')}</b><div>${esc(t.reward[1])}</div><small>${esc(t.title)}${p.moods[t.id] ? ' · ' + p.moods[t.id] : ''}</small></div>`; }).join('')}</div>
       <div class="sec-h">${ic('chart')} Менің дағдыларым</div>
-      <div class="card" style="padding:20px"><div class="skbars">${Object.entries(D.SKILLS).map(([k, [ic, name, c]]) => { const v = sk[k] ? Math.round((sk[k][0] / sk[k][1]) * 100) : 0; return `<div class="skbar"><span>${ic} ${name}</span><div class="tr"><i style="width:${v}%;background:${c}"></i></div><b>${v}%</b></div>`; }).join('')}</div></div>
+      <div class="card" style="padding:20px"><div class="skbars">${Object.entries(D.SKILLS).map(([k, [icn, name, c]]) => { const v = sk[k] ? Math.round((sk[k][0] / sk[k][1]) * 100) : 0; return `<div class="skbar"><span>${ic(icn)} ${name}</span><div class="tr"><i style="width:${v}%;background:${c}"></i></div><b>${v}%</b></div>`; }).join('')}</div></div>
     </div>`;
     const c = $('#chCert'); if (c) c.onclick = cert;
     E.guide.say('chest_hello');
@@ -586,10 +586,10 @@
       <table><tr><th>№</th><th>Ертегі</th><th>Әлем</th><th>Деңгейлер</th><th>Сыйлық</th></tr>
       ${D.TALES.map((t, i) => `<tr><td>${i + 1}</td><td><b>${esc(t.title)}</b></td><td>${esc(t.place)}</td><td>${t.levels.map((l) => esc(l.t)).join(' → ')}</td><td>${esc(t.reward[1])}</td></tr>`).join('')}</table>
       <h3>Дағдылар картасы</h3>
-      <div class="skbars">${Object.entries(D.SKILLS).map(([k, [ic, n, c]]) => `<div class="skbar"><span>${ic} ${n}</span><div class="tr"><i style="width:${(cnt[k] / 20) * 100}%;background:${c}"></i></div><b>${cnt[k]}</b></div>`).join('')}</div>
-      <p style="font-size:14px;color:var(--muted)">Барлығы: 10 ертегі × 4 деңгей × 2 тапсырма = 80 интерактивті тапсырма, 20-дан астам тапсырма түрі, олардың көбі 3D әлемнің ішінде.</p>
+      <div class="skbars">${Object.entries(D.SKILLS).map(([k, [icn, n, c]]) => `<div class="skbar"><span>${ic(icn)} ${n}</span><div class="tr"><i style="width:${(cnt[k] / 20) * 100}%;background:${c}"></i></div><b>${cnt[k]}</b></div>`).join('')}</div>
+      <p style="font-size:14px;color:var(--muted)">Барлығы: 10 ертегі × 4 деңгей × 2 тапсырма = 80 интерактивті тапсырма, 16 тапсырма түрі — бәрі 3D әлемнің ішінде: бала заттарды жинайды, тасиды, құрастырады, жол салады; тест жоқ.</p>
       <h3>Күтілетін нәтиже</h3>
-      <ul><li>оқушының оқуға деген ынтасы мен оқу сауаттылығы артады;</li><li>логикалық, алгоритмдік және кеңістіктік ойлау дамиды;</li><li>бала өз сезімін танып, кейіпкерге жанашырлық білдіруді үйренеді;</li><li>мұғалім әр баланың дағдылары мен көңіл-күйін бақылау панелінен көреді.</li></ul>
+      <ul><li>оқушының оқуға деген ынтасы мен оқу сауаттылығы артады;</li><li>логикалық, алгоритмдік және кеңістіктік ойлау дамиды;</li><li>бала өз сезімін танып, кейіпкерге жанашырлық білдіруді үйренеді;</li><li>мұғалім кабинетінде (сынып коды арқылы, кез келген құрылғыдан) әр баланың дағды картасы, олқылықтары және оларды жоюға арналған ертегі-ұсыныстар көрінеді; мұғалім сыныпқа ертегілер мен «Табиғат құбылыстары» 3D кітабын тағайындайды.</li></ul>
       <div class="mbtns" style="justify-content:flex-start"><button class="btn gold" data-go="map">${ic('map')} Ертегі әлеміне кіру</button><button class="btn ghost" data-go="author">${ic('author')} Автор</button></div>
     </div></div>`;
   }

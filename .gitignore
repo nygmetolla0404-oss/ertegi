@@ -1,0 +1,5 @@
+copy_*.mp4
+_t.html
+.DS_Store
+.firebase/
+*.log

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Ертегі ғажайыптар әлемі · 3D ертегі-квест</title>
+<meta name="description" content="Бастауыш сыныпқа арналған 3D ертегі-квест: он қазақ ертегісі, төрт деңгей, жеке траектория. Автор: Досмұқанова Балжан Бақытжанқызы, PRIZMA school.">
+<link rel="icon" href="assets/video/guide-poster.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=Lora:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="m-title">
+<canvas id="gl"></canvas>
+<div id="labels"></div>
+<div id="loader"><div class="ld-star"></div><b>Ертегі әлемі ашылып жатыр…</b></div>
+
+<!-- ТИТУЛ -->
+<section id="s-title" class="screen">
+  <div class="t-card">
+    <div class="orn-top"></div>
+    <div class="kicker">Әдебиеттік оқу · Бастауыш сынып · 3D ертегі-квест</div>
+    <h1><span>Ертегі</span> ғажайыптар әлемі</h1>
+    <p class="t-sub">Он қазақ ертегісі · әрқайсысы төрт деңгейлі миссия · әр балаға жеке маршрут</p>
+    <div class="t-btns">
+      <button class="btn big gold" id="btnStart"><i data-ic="play"></i> Саяхатты бастау</button>
+      <button class="btn big ghost" data-go="map"><i data-ic="map"></i> Ертегілер картасы</button>
+    </div>
+    <div class="t-author" data-go="author">
+      <img src="assets/img/author.png" alt="Автор">
+      <div><small>Автор</small><b>Досмұқанова Балжан Бақытжанқызы</b><span>Бастауыш сынып мұғалімі · PRIZMA school</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ТІРКЕЛУ -->
+<section id="s-reg" class="screen page">
+  <div class="reg-card card">
+    <div class="reg-steps" id="regSteps"></div>
+    <div class="reg-body" id="regBody"></div>
+    <div class="reg-foot"><button class="btn ghost" id="regBack">← Артқа</button><button class="btn gold" id="regNext">Келесі →</button></div>
+  </div>
+</section>
+
+<!-- МАРШРУТ -->
+<section id="s-route" class="screen page"><div class="pg-scroll" id="routeBody"></div></section>
+
+<!-- КАРТА HUD -->
+<section id="s-map" class="screen hud">
+  <div class="map-top">
+    <div class="who" id="mapWho"></div>
+    <div class="map-title"><small>Ғажайыптар әлемі</small><b>Порталды басып, ертегіге ұш</b></div>
+    <div class="stars-pill" id="mapStars"></div>
+  </div>
+  <div class="map-hint"><i data-ic="mouse"></i> Картаны сүйреп айналдыр · дөңгелекпен жақында</div>
+</section>
+
+<!-- ЕРТЕГІ HUD -->
+<section id="s-tale" class="screen hud">
+  <div class="tale-top">
+    <button class="btn ghost sm" id="taleBack">← Карта</button>
+    <div class="tale-name"><small id="tPlace"></small><b id="tTitle"></b></div>
+    <div class="lv-dots" id="lvDots"></div>
+  </div>
+  <aside class="panel" id="panel">
+    <header>
+      <div class="p-num" id="pNum">1</div>
+      <div class="p-h"><small id="pSub"></small><h2 id="pTitle"></h2></div>
+      <button class="ic" id="pFold" title="Жию / ашу"><i data-ic="down"></i></button>
+    </header>
+    <div class="p-body" id="pBody"></div>
+    <div class="p-foot" id="pFoot"></div>
+    <details class="p-teacher" id="pTeacher"><summary><i data-ic="idea"></i> Педагогке</summary><div></div></details>
+  </aside>
+  <div class="walk-mode" id="walkMode"><button id="wmSelf"><i data-ic="joystick"></i> Өзім жүремін</button><button id="wmAuto"><i data-ic="walk"></i> Авто жол</button></div>
+  <div id="joy" title="Джойстик: алға, артқа, оңға, солға"><span class="ar u"><i data-ic="up"></i></span><span class="ar d"><i data-ic="down"></i></span><span class="ar l"><i data-ic="left"></i></span><span class="ar r"><i data-ic="right"></i></span><i></i></div>
+  <div class="ctl-hint"><i data-ic="joystick"></i> W A S D · жерді бас — сонда барады</div>
+  <div id="worldLoad" hidden><div class="ld-star"></div><b>Ертегі әлемі жүктеліп жатыр…</b></div>
+</section>
+
+<!-- САНДЫҚ / МЕНІҢ ЖОЛЫМ -->
+<section id="s-chest" class="screen page"><div class="pg-scroll" id="chestBody"></div></section>
+<section id="s-idea" class="screen page"><div class="pg-scroll" id="ideaBody"></div></section>
+<section id="s-author" class="screen page"><div class="pg-scroll" id="authorBody"></div></section>
+<section id="s-book" class="screen page"><div class="pg-scroll" id="bookBody"></div></section>
+<section id="s-teacher" class="screen page"><div class="pg-scroll" id="teacherBody"></div></section>
+
+<!-- АУДИОГИД -->
+<div id="guide">
+  <div class="g-bubble">
+    <div class="g-name"><span class="dot"></span><b>Алдар</b> · аудиогид</div>
+    <div class="g-sub" id="gSub">Сәлем! Мен — Алдармын.</div>
+    <div class="g-ctl">
+      <button class="ic" id="gPlay" title="Тоқтату / жалғастыру"><i data-ic="pause"></i></button>
+      <button class="ic" id="gRe" title="Қайта тыңдау"><i data-ic="replay"></i></button>
+      <button class="ic" id="gMute" title="Дыбыс"><i data-ic="sound"></i></button>
+      <button class="ic" id="gMusic" title="Әуен"><i data-ic="music"></i></button>
+      <button class="ic" id="gTxt" title="Мәтінді көрсету / жасыру"><i data-ic="book"></i></button>
+      <button class="ic" id="gMin" title="Кішірейту"><i data-ic="minus"></i></button>
+    </div>
+  </div>
+  <div class="g-who" id="gWho" title="Алдар — аудиогид">
+    <video id="gVid" muted playsinline loop preload="auto" poster="assets/video/guide-poster.png"></video>
+  </div>
+</div>
+
+<!-- МӘЗІР -->
+<nav id="dock">
+  <button data-go="title"><i data-ic="home"></i><span>Басты бет</span></button>
+  <button data-go="map"><i data-ic="map"></i><span>Карта</span></button>
+  <button data-go="route"><i data-ic="route"></i><span>Менің жолым</span></button>
+  <button data-go="chest"><i data-ic="gift"></i><span>Сандық</span></button>
+  <button data-go="book"><i data-ic="book"></i><span>3D кітап</span></button>
+  <button data-go="idea"><i data-ic="idea"></i><span>Пед. идея</span></button>
+  <button data-go="teacher"><i data-ic="teacher"></i><span>Мұғалімге</span></button>
+  <button data-go="author"><i data-ic="author"></i><span>Автор</span></button>
+</nav>
+
+<div id="modal" hidden></div>
+<div id="toast"></div>
+<div id="fx"></div>
+<div id="unlock" hidden><button class="btn big gold"><i data-ic="play"></i> Ертегі әлеміне кіру</button><p>Дыбысты қосу үшін бас</p></div>
+
+<script src="lib/three.min.js"></script>
+<script src="lib/GLTFLoader.js"></script>
+<script src="lib/SkeletonUtils.js"></script>
+<script src="js/data.js"></script>
+<script src="js/kaz.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/cloud.js"></script>
+<script src="js/models.js"></script>
+<script src="js/core.js"></script>
+<script src="js/world.js"></script>
+<script src="js/map.js"></script>
+<script src="js/items.js"></script>
+<script src="js/quest.js"></script>
+<script>document.querySelectorAll("i[data-ic]").forEach((e)=>{e.outerHTML=ic(e.dataset.ic)})</script>
+<script src="js/app.js"></script>
+</body>
+</html>

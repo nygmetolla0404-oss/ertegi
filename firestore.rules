@@ -1,0 +1,34 @@
+rules_version = '2';
+// Ертегі әлемі
+// classes/{code}            — сынып (атауы, тағайындалған ертегілер, кітап) — бәрі оқи алады, тізімін алу мүмкін емес
+// classes/{code}/private/pin — мұғалім PIN-і: ешкім оқи алмайды, тек ережелер тексереді
+// classes/{code}/students/{id} — оқушы прогресі
+// Сыныпты өзгерту: v санағышы +1, sig = sha256(PIN + ':' + v) — PIN-сіз жасау мүмкін емес
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function pinDoc(code) { return get(/databases/$(db)/documents/classes/$(code)/private/pin).data; }
+    function signed(code) {
+      return request.resource.data.v == resource.data.v + 1
+        && request.resource.data.sig == hashing.sha256((pinDoc(code).pin + ':' + string(request.resource.data.v)).toUtf8()).toHexString().lower();
+    }
+    match /classes/{code} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if code.size() >= 5 && code.size() <= 8
+        && request.resource.data.name is string && request.resource.data.name.size() < 80
+        && request.resource.data.v == 0;
+      allow update: if signed(code);
+      allow delete: if false;
+      match /private/pin {
+        allow read, update, delete: if false;
+        allow create: if request.resource.data.pin is string && request.resource.data.pin.size() >= 4 && request.resource.data.pin.size() <= 12;
+      }
+      match /students/{sid} {
+        allow read: if true;
+        allow create, update: if exists(/databases/$(db)/documents/classes/$(code))
+          && sid.size() < 40 && request.resource.data.name is string && request.resource.data.name.size() < 40;
+        allow delete: if false;
+      }
+    }
+  }
+}

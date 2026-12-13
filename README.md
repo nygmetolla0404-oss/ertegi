@@ -46,4 +46,4 @@
 - Деректер: Firebase Firestore, жоба `ertegi-alemi-kz` (ережелер — `firestore.rules`, жариялау: `firebase deploy --only firestore:rules`). Интернет болмаса, бәрі құрылғыда жұмыс істей береді.
 
 ## Қосымша ресурс
-- «3D кітап» бөлімі: «Табиғат құбылыстары» интерактивті 3D кітабы (https://nygmetolla0404-oss.github.io/balabaqsha/).
+- «3D кітап» бөлімі: «Табиғат құбылыстары» интерактивті 3D кітабы — `kitap/` папкасында (https://nygmetolla0404-oss.github.io/ertegi/kitap/).

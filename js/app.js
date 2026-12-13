@@ -408,7 +408,7 @@
   // ───── МҰҒАЛІМГЕ ─────
   // ───── МҰҒАЛІМ КАБИНЕТІ ─────
   const TYPE_KZ = { collect: 'Санап жинау', sort: 'Топтастыру', give: 'Қажеттілікті табу', drum: 'Буынға бөлу', letters: 'Әріптен сөз құрау', hunt: 'Пішін іздеу', carrysum: 'Қосу, сан құрамы', pattern: 'Заңдылық', program: 'Алгоритм', order: 'Оқиға реті', feel: 'Эмоцияны тану', compare: 'Салыстыру', build: 'Құрастыру', sentence: 'Сөйлем құрау', paint: 'Өрнек, симметрия', read: 'Оқу, ақпарат табу' };
-  const BOOK = { id: 'book', title: 'Табиғат құбылыстары', sub: 'Интерактивті 3D кітап', url: 'https://nygmetolla0404-oss.github.io/balabaqsha/' };
+  const BOOK = { id: 'book', title: 'Табиғат құбылыстары', sub: 'Интерактивті 3D кітап', url: 'kitap/index.html' };
   const pct = (a) => (a && a[1] ? Math.round((a[0] / a[1]) * 100) : null);
   const lvl = (v) => (v == null ? 'none' : v >= 80 ? 'hi' : v >= 60 ? 'mid' : 'lo');
   // Дағдыны жаттықтыратын ертегілер (ұсыныс үшін)

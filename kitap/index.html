@@ -157,7 +157,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2a1c14;font-family:'N
   <button class="tb" id="bView" title="Бастапқы ракурс">🎯</button>
   <button class="tb hide" id="bSide" title="Мәтін / 3D">📄 Мәтін</button>
   <button class="tb" id="bHand" title="Қолмен басқару">✋ Қол</button>
-  <button class="tb" id="bProj" title="Жоба туралы">📜 Жоба</button>
   <button class="tb" id="bFull" title="Толық экран">⛶</button>
   <button class="tb" id="bClose" title="Кітапты жабу">⏻</button>
 </div>
@@ -186,10 +185,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2a1c14;font-family:'N
     <div class="orn"></div>
     <div class="sub">«Педагогикалық идеялар фестивалі» · «Шығармашыл толқын»</div>
     <h1>Табиғат құбылыстары</h1>
-    <div class="sub">Балабақшаға арналған интерактивті 3D AR-кітап · зертхана · саяхат-әлемдер · викторина</div>
+    <div class="sub">Мектепалды даярлық тобына арналған интерактивті 3D AR-кітап · зертхана · саяхат-әлемдер · викторина</div>
     <div class="sbtns">
       <button class="sbtn" id="sOpen">📖 Кітапты ашу</button>
-      <button class="sbtn alt" id="sProj">📜 Жоба туралы</button>
     </div>
     <div class="goal" id="sGoal"></div>
     <div id="loadMsg">Жүктелуде…</div>
@@ -512,7 +510,7 @@ const QUIZ = [
 const PROJECT = {
   name:'«Табиғат құбылыстары» интерактивті 3D AR-кітабы арқылы балалардың танымдық белсенділігін және «Адал азамат» құндылықтарын дамыту',
   direction:'«Шығармашыл толқын» (мектепке дейінгі білім беру ұйымдарының педагогтері)',
-  goal:'Балабақша тәрбиеленушілеріне табиғат құбылыстары туралы алғашқы ұғымдарды 3D-модельдер, қазақ тіліндегі аудиогид, виртуалды зертхана және саяхат-әлемдердегі ойын-тапсырмалар арқылы қалыптастыру; табиғатты бақылауға, зерттеуге және оған қамқорлық жасауға баулу.',
+  goal:'Мектепалды даярлық тобының балаларына табиғат құбылыстары туралы алғашқы ұғымдарды 3D-модельдер, қазақ тіліндегі аудиогид, виртуалды зертхана және саяхат-әлемдердегі ойын-тапсырмалар арқылы қалыптастыру; табиғатты бақылауға, зерттеуге және оған қамқорлық жасауға баулу.',
   tasks:[
     'Білімділік: күн, жаңбыр, судың айналымы, найзағай, жел, кемпірқосақ, қар, мұз, Наурыз туралы түсінік беру.',
     'Дамытушылық: бақылау, салыстыру, болжам жасау (гипотеза), себеп-салдарды түсіну; қол қимылы арқылы ұсақ моториканы дамыту.',
@@ -2567,7 +2565,7 @@ $('bView').onclick = () => moveCamera(0.8);
 $('bSide').onclick = () => { State.side = State.side === 'L' ? 'R' : 'L'; syncSide(); moveCamera(0.6); };
 const syncSide = () => { $('bSide').textContent = State.side === 'L' ? '🧊 3D' : '📄 Мәтін'; };
 $('bHand').onclick = () => Hands.toggle();
-$('bProj').onclick = () => openProject();
+
 $('bFull').onclick = () => { try { if (!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); } catch(e){} };
 $('bClose').onclick = () => closeBook();
 window.addEventListener('keydown', e => {
@@ -2610,7 +2608,7 @@ function openProject(){
 $('sGoal').textContent = '🎯 Мақсаты: ' + PROJECT.goal;
 function hideSplash(){ const s = $('splash'); if (s.classList.contains('hide')) return; s.classList.add('hide'); setTimeout(() => s.style.display = 'none', 700); setTimeout(() => openBook(), 500); }
 $('sOpen').onclick = () => { Sound.ensure(); hideSplash(); };
-$('sProj').onclick = () => openProject();
+
 
 /* ── Өлшем ── */
 function onResize(){

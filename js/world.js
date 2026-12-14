@@ -201,7 +201,10 @@
   function pick(e) {
     setMouse(e);
     const hits = ray.intersectObjects(clicks.map((c) => c.obj), true);
-    for (const h of hits) { let o = h.object; let c = null; while (o && !(c = clicks.find((x) => x.obj === o))) o = o.parent; if (c) { c.lastHit = h; return c; } }
+    // Тапсырма заттары (userData.q) басымдыққа ие: кейіпкер не жануар алдында тұрса да, бала басқан зат таңдалады
+    let first = null;
+    for (const h of hits) { let o = h.object; let c = null; while (o && !(c = clicks.find((x) => x.obj === o))) o = o.parent; if (c) { if (c.obj.userData.q) { c.lastHit = h; return c; } if (!first) first = [c, h]; } }
+    if (first) { first[0].lastHit = first[1]; return first[0]; }
     return null;
   }
   function groundHit(e) { setMouse(e); const g = root && root.userData.ground; if (!g) return null; const h = ray.intersectObject(g, false)[0]; return h ? h.point : null; }

@@ -181,9 +181,20 @@
     let pts = scatter(list.length, -1, 12, -6, 6, [[7, 0, 3], [0, 0, 1.6]]);
     const trees = [];
     if (t.src === 'tree') {
-      const tp = [[3, -4.5], [3.5, 4.5], [10, -3], [10, 3.5]];
-      tp.forEach(([a, b]) => { const tr = W.P.tree(Math.random, 0x2fae3c); tr.scale.setScalar(1.1); const p = s.at(a, b); placeObj(tr, p); trees.push(p); });
-      pts = list.map((_, i) => { const k = i % trees.length, ang = (i / list.length) * 6.28 * 3; return { tree: k, off: [Math.cos(ang) * 1.1, 2.4 + (i % 3) * 0.45, Math.sin(ang) * 1.1] }; });
+      // Ағаштар бір қатарда, жемістер — бұтақтың сыртында, балаға көрінетін жағында
+      const tp = [[8.5, -6], [10.5, 0], [8.5, 6]], eye = s.at(-6, 0);
+      const info = tp.map(([a, b]) => {
+        const tr = W.P.tree(() => 0.5, 0x2fae3c); const p = s.at(a, b); placeObj(tr, p); trees.push(p);
+        tr.updateMatrixWorld(true); const bx = new T.Box3().setFromObject(tr), sz = bx.getSize(new T.Vector3());
+        return { p, r: Math.max(sz.x, sz.z) / 2 * 0.8 + 0.35, y0: bx.min.y + sz.y * 0.55 - p.y, y1: bx.max.y - 0.7 - p.y, face: Math.atan2(eye.x - p.x, eye.z - p.z) };
+      });
+      const per = info.map(() => 0); list.forEach((_, i) => per[i % info.length]++);
+      const idx = info.map(() => 0);
+      pts = list.map((_, i) => {
+        const k = i % info.length, f = info[k], j = idx[k]++, m = per[k];
+        const ang = f.face + ((j + 0.5) / m - 0.5) * 2.2, h = f.y0 + ((j * 0.37) % 1) * (f.y1 - f.y0);
+        return { tree: k, off: [Math.sin(ang) * f.r, h, Math.cos(ang) * f.r] };
+      });
     }
     const inBin = [];
     const update = () => { binL.el.querySelector('span').textContent = inBin.length; };
@@ -193,7 +204,7 @@
     items.forEach((obj, i) => {
       const e = list[i];
       let home, walkP = null;
-      if (t.src === 'tree') { const tr = trees[pts[i].tree]; home = tr.clone().add(new T.Vector3(...pts[i].off)); walkP = tr.clone(); obj.scale.multiplyScalar(0.8); }
+      if (t.src === 'tree') { const tr = trees[pts[i].tree]; home = tr.clone().add(new T.Vector3(...pts[i].off)); walkP = tr.clone(); obj.scale.multiplyScalar(1.3); }
       else home = s.at(pts[i][0], pts[i][1]);
       placeObj(obj, home); obj.rotation.y = Math.random() * 6;
       const it = { e, obj, home, done: false };
@@ -735,8 +746,10 @@
   TYPES.paint = async (t, s) => {
     const H = hud({ title: t.mode === 'mosaic' ? 'Сан бойынша боя' : t.mode === 'mirror' ? 'Оюды айнадағыдай сал' : 'Үлгідегідей сал' });
     const rows = t.mode === 'mosaic' ? t.rows : t.pat, R = rows.length, Cn = rows[0].length;
-    const cell = Math.min(0.9, 8 / Math.max(R, Cn)), Wd = Cn * cell, Ht = R * cell;
-    const yaw = s.yawTo + Math.PI, cp = s.at(6.5, 0, 0.12);
+    const mos = t.mode === 'mosaic';
+    const cell = mos ? Math.min(0.55, 4.8 / Cn, 3.3 / R) : Math.min(0.6, 3.6 / Cn, 3.6 / R), Wd = Cn * cell, Ht = R * cell;
+    const yaw = s.yawTo + Math.PI, cp = s.at(mos ? 5.6 : 6.5, mos ? -0.4 : -2.7), lift = 0.45;
+    if (mos) W.follow.dist = 9.5;
     const grid = rows.map((r) => [...r].map(() => null));
     const pal = t.mode === 'mosaic' ? t.pal : { '#': [t.color, ''] };
     let brush = t.mode === 'mosaic' ? Object.keys(t.pal)[0] : '#';
@@ -748,15 +761,19 @@
       x.fillStyle = '#f6ecd6'; x.fillRect(0, 0, c.width, c.height);
       for (let yy = 0; yy < R; yy++) for (let xx = 0; xx < Cn; xx++) {
         const v = grid[yy][xx];
+        if (t.mode === 'mosaic' && rows[yy][xx] === '0') { x.fillStyle = '#e4d7bb'; x.fillRect(xx * cw, yy * ch, cw, ch); }
         if (v) { x.fillStyle = pal[v][0]; x.fillRect(xx * cw + 2, yy * ch + 2, cw - 4, ch - 4); }
         x.strokeStyle = 'rgba(122,74,38,.35)'; x.lineWidth = 2; x.strokeRect(xx * cw, yy * ch, cw, ch);
-        if (t.mode === 'mosaic' && rows[yy][xx] !== '0') { x.fillStyle = v ? 'rgba(0,0,0,.35)' : '#7a4a26'; x.font = `800 ${Math.round(ch * 0.5)}px ${FF}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(rows[yy][xx], xx * cw + cw / 2, yy * ch + ch / 2 + 2); }
+        if (t.mode === 'mosaic' && rows[yy][xx] !== '0') { x.fillStyle = v ? 'rgba(0,0,0,.45)' : '#3b2410'; x.font = `900 ${Math.round(Math.min(cw, ch) * 0.62)}px ${FF}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(rows[yy][xx], xx * cw + cw / 2, yy * ch + ch / 2 + 2); }
       }
       if (t.mode === 'mirror') { x.strokeStyle = '#c2410c'; x.lineWidth = 6; x.setLineDash([18, 12]); x.beginPath(); x.moveTo(c.width / 2, 0); x.lineTo(c.width / 2, c.height); x.stroke(); x.setLineDash([]); }
       tex.needsUpdate = true;
     };
-    const carpet = new T.Mesh(new T.PlaneGeometry(Wd, Ht), new T.MeshStandardMaterial({ map: tex, roughness: 1 }));
-    carpet.rotation.x = -Math.PI / 2; const holder = grp2(carpet, W.mesh(new T.BoxGeometry(Wd + 0.3, 0.06, Ht + 0.3), W.M(0xa61e1e), 0, -0.04, 0));
+    // Тік тұрған кенеп (мольберт): жерге батпайды, заттар жаппайды, сандар ірі көрінеді
+    const carpet = new T.Mesh(new T.PlaneGeometry(Wd, Ht), new T.MeshBasicMaterial({ map: tex }));
+    const tilt = new T.Group(); tilt.position.set(0, lift, 0); tilt.rotation.x = mos ? -0.95 : -0.75; carpet.position.set(0, Ht / 2, 0.04); tilt.add(carpet);
+    tilt.add(W.mesh(new T.BoxGeometry(Wd + 0.36, Ht + 0.36, 0.1), W.M(0xa61e1e), 0, Ht / 2, -0.03));
+    const holder = grp2(tilt); [-1, 1].forEach((k) => holder.add(W.mesh(new T.CylinderGeometry(0.08, 0.1, lift + 0.4, 8), W.M(0x5e3a1a), k * (Wd / 2 - 0.2), (lift + 0.4) / 2 - 0.2, 0.1)));
     holder.position.copy(cp); holder.rotation.y = yaw; S.g.add(holder);
     draw();
     click(carpet, (hit) => {
@@ -766,12 +783,12 @@
       if (t.mode === 'mosaic' && rows[yy][xx] === '0') return;
       grid[yy][xx] = grid[yy][xx] === brush ? null : brush; E.sfx.pick(); draw();
     }, { carpet: 1 });
-    if (t.mode !== 'mosaic') { const B = board(s.at(11, 0), yaw, 3.2, 3.2); B.draw((bx, w, h) => { const cw = w / Cn, ch = h / R; rows.forEach((r, yy) => [...r].forEach((v, xx) => { bx.fillStyle = v === '#' ? t.color : '#f6ecd6'; bx.fillRect(xx * cw + 2, yy * ch + 2, cw - 4, ch - 4); })); }); lbl(anchor(s.at(11, 0), 4.9), 'Үлгі', 'small'); }
+    if (t.mode !== 'mosaic') { const B = board(s.at(8, 2.9), yaw, 3.2, 3.2); B.draw((bx, w, h) => { const cw = w / Cn, ch = h / R; rows.forEach((r, yy) => [...r].forEach((v, xx) => { bx.fillStyle = v === '#' ? t.color : '#f6ecd6'; bx.fillRect(xx * cw + 2, yy * ch + 2, cw - 4, ch - 4); })); }); lbl(anchor(s.at(8, 2.9), 0.7), 'Үлгі', 'big'); lbl(anchor(cp.clone().addScaledVector(S.at(1, 0).sub(S.at(0, 0)), Ht * 0.7), lift + Ht * 0.7 + 0.5), 'Осында сал', 'big'); }
     else {
       Object.entries(t.pal).forEach(([k, [col, name]], i) => {
-        const p = s.at(2.6, (i - (Object.keys(t.pal).length - 1) / 2) * 1.8);
+        const p = s.at(4.6, -0.4 - (Wd / 2 + 1.1 + (Object.keys(t.pal).length - 1 - i) * 1.35));
         const pot = grp2(W.mesh(new T.CylinderGeometry(0.4, 0.34, 0.6, 20), W.M(0x6b7588, { metalness: 0.4 }), 0, 0.3, 0), W.mesh(new T.CylinderGeometry(0.36, 0.36, 0.05, 20), W.M(col), 0, 0.6, 0));
-        placeObj(pot, p); const L = lbl(anchor(p, 1.4), `${k} — ${name}`, 'small');
+        placeObj(pot, p); const L = lbl(anchor(p, 1.1), `${k} — ${name}`, 'small');
         click(pot, () => { brush = k; E.sfx.pick(); W.pop(pot, 0.3); H.set(`Бояу: <b>${name}</b>`); }, { pot: k });
       });
       H.set(`Бояу: <b>${t.pal[brush][1]}</b>`);

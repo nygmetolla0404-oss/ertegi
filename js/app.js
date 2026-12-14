@@ -77,6 +77,19 @@
       const cc = h(`<label class="lbl cls-in">Сынып коды <small>(мұғалім берсе)</small><input class="inp" placeholder="ABC123" maxlength="8" style="text-transform:uppercase;max-width:220px"></label>`);
       const ci = cc.querySelector('input'); ci.value = reg.cls || ''; ci.oninput = () => (reg.cls = CLOUD.norm(ci.value));
       B.append(cc);
+      const rc = h(`<div class="restore"><span class="lbl">Бұрын ойнадың ба? <small>Жеке кодыңмен кір — жолың сақталған</small></span><div class="row"><input class="inp" placeholder="Жеке код" maxlength="8" style="text-transform:uppercase;max-width:200px"><button class="btn ghost" type="button">${ic('check')} Кіру</button></div><small class="err"></small></div>`);
+      const ri = rc.querySelector('input'), rb = rc.querySelector('button'), re = rc.querySelector('.err');
+      rb.onclick = async () => {
+        const key = CLOUD.norm(ri.value); if (key.length < 6) { re.textContent = 'Код 6 таңбадан тұрады.'; return; }
+        rb.disabled = true; re.textContent = 'Іздеп жатырмын…';
+        const o = await CLOUD.getLearner(key).catch(() => undefined); rb.disabled = false;
+        if (o === undefined) { re.textContent = 'Интернет жоқ сияқты — кейін қайталап көр.'; return; }
+        if (!o) { re.textContent = 'Мұндай код табылмады.'; return; }
+        const p = { id: o.id || 'p' + Date.now().toString(36), key, name: o.name, grade: o.grade, answers: o.answers, route: o.route, progress: o.progress || {}, skills: o.skills || {}, types: o.types || {}, moods: o.moods || {}, cls: o.cls || undefined, clsName: o.clsName || undefined, created: o.created };
+        ST.s.profiles = ST.s.profiles.filter((x) => x.key !== key && x.id !== p.id); ST.s.profiles.push(p); ST.cur = p.id; ST.save();
+        E.sfx.win(); E.toast(`Қош келдің, ${p.name}! Жолың қалпына келді.`); go('route');
+      };
+      B.append(rc);
       setTimeout(() => inp.focus(), 50);
       E.guide.say('reg_intro');
     } else {
@@ -95,7 +108,8 @@
     const steps = 1 + D.QUESTIONS.length;
     if (reg.step < steps - 1) { reg.step++; renderReg(); return; }
     const p = { id: 'p' + Date.now().toString(36), name: reg.name, grade: reg.grade, answers: reg.ans, route: buildRoute(reg.ans), progress: {}, moods: {}, created: new Date().toISOString() };
-    ST.s.profiles.push(p); ST.cur = p.id; ST.save();
+    p.key = CLOUD.newKey();
+    ST.s.profiles.push(p); ST.cur = p.id; ST.save(); CLOUD.sync(p);
     if (reg.cls) CLOUD.getClass(reg.cls).then((c) => { if (c) { p.cls = c.code; p.clsName = c.name; ST.save(); CLOUD.sync(p); } else E.toast('Сынып коды табылмады — кейін «Менің жолым» бетінде енгізуге болады'); }).catch(() => {});
     E.confetti(40); E.sfx.win();
     go('route', true);
@@ -124,7 +138,9 @@
     const inn = $('.pg-in', body), sk2 = Object.keys(D.SKILLS).map((k) => ({ k, v: pct((p.skills || {})[k]) }));
     inn.insertAdjacentHTML('beforeend', `<div class="sec-h">${ic('chart')} Менің дағдыларым</div>
       <div class="bars">${sk2.map(({ k, v }) => `<div class="bar"><span>${ic(D.SKILLS[k][0])} ${D.SKILLS[k][1]}</span><i><b class="${lvl(v)}" style="width:${v || 0}%"></b></i><em>${v == null ? 'әлі жоқ' : v >= 80 ? 'керемет' : v >= 60 ? 'жақсы' : 'жаттығайық'}</em></div>`).join('')}</div>
-      <div class="sec-h">${ic('school')} Менің сыныбым</div><div id="myCls" class="card cls-card"></div>`);
+      <div class="sec-h">${ic('school')} Менің сыныбым</div><div id="myCls" class="card cls-card"></div>
+      <div class="sec-h">${ic('lock')} Менің жеке кодым</div><div class="card cls-card" id="myKey"><p>Жеке кодың: <b class="key-code">${esc(p.key || '…')}</b></p><p class="muted">Бұл кодты жазып ал. Басқа компьютерде «Тіркелу» бетінде осы кодпен кірсең, бүкіл жолың мен жұлдыздарың қайта ашылады.</p><p class="muted" id="kSt"></p></div>`);
+    if (p.id !== 'demo') { const kSt = $('#kSt'); if (!p.key) p.key = CLOUD.newKey(), ST.save(); $('#myKey .key-code').textContent = p.key; CLOUD.pushLearner(p).then(() => { kSt.innerHTML = ic('check') + ' Бұлтта сақталды'; ST.save(); }).catch(() => { kSt.textContent = 'Интернет жоқ — кейін автоматты түрде сақталады.'; }); }
     const mc = $('#myCls');
     const joinUI = (msg) => { mc.innerHTML = `<p>${msg || 'Мұғалім сынып кодын берсе, осында енгіз — нәтижелерің мұғалімге көрінеді.'}</p><div class="row"><input class="inp" id="jc" placeholder="ABC123" maxlength="8" style="text-transform:uppercase;max-width:200px"><button class="btn gold" id="jb">${ic('check')} Қосылу</button></div>`;
       $('#jb').onclick = async () => { const c = await CLOUD.getClass($('#jc').value).catch(() => undefined); if (c === undefined) return joinUI('Интернет жоқ сияқты — кейін қайталап көр.'); if (!c) return joinUI('Мұндай код табылмады. Мұғалімнен қайта сұра.'); p.cls = c.code; p.clsName = c.name; ST.save(); CLOUD.sync(p); E.sfx.win(); showRoute(); }; };

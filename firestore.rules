@@ -11,6 +11,15 @@ service cloud.firestore {
       return request.resource.data.v == resource.data.v + 1
         && request.resource.data.sig == hashing.sha256((pinDoc(code).pin + ':' + string(request.resource.data.v)).toUtf8()).toHexString().lower();
     }
+    // learners/{key} — әр оқушының жеке траекториясы (кез келген құрылғыдан жеке кодпен қалпына келеді)
+    match /learners/{key} {
+      allow get: if true;
+      allow list, delete: if false;
+      allow create, update: if key.size() == 6
+        && request.resource.data.keys().hasOnly(['name', 'data'])
+        && request.resource.data.name is string && request.resource.data.name.size() < 40
+        && request.resource.data.data is string && request.resource.data.data.size() < 200000;
+    }
     match /classes/{code} {
       allow get: if true;
       allow list: if false;

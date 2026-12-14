@@ -67,7 +67,7 @@
   }
   Q.stop = end;
   const live = (s) => s && s.alive && S === s;
-  const click = (obj, fn, info) => { obj.userData.q = info || {}; S.rm.push(W.click(obj, fn)); };
+  const click = (obj, fn, info) => { obj.userData.q = info || {}; const off = W.click(obj, fn); S.rm.push(off); return off; };
   Q._S = () => S;
   // Сөзді соңына дейін тыңдайды (дыбыс бұғатталса — күтпейді)
   const sayWait = (k, max = 9000) => { let iv; const bl = new Promise((r) => { iv = setInterval(() => E.guide.blocked && r(), 250); }); return Promise.race([E.guide.say(k), E.sleep(max), bl]).then(() => clearInterval(iv)); };
@@ -126,11 +126,11 @@
     return { obj: g, draw(fn) { x.clearRect(0, 0, c.width, c.height); x.fillStyle = '#fff8e6'; x.fillRect(0, 0, c.width, c.height); fn(x, c.width, c.height); tex.needsUpdate = true; } };
   }
   // Тақтаның жанындағы айналып тұратын 3D сурет (сөздің мағынасы)
-  function pictureStand(p) {
-    const g = grp2(W.mesh(new T.CylinderGeometry(0.75, 0.85, 0.6, 24), W.M(0xe9d8b4), 0, 0.3, 0)); placeObj(g, p);
+  function pictureStand(p, size = 1.5) {
+    const g = grp2(W.mesh(new T.CylinderGeometry(0.75 * size / 1.5, 0.85 * size / 1.5, 0.6, 24), W.M(0xe9d8b4), 0, 0.3, 0)); placeObj(g, p);
     let cur = null, ver = 0; const sp = new T.Group(); sp.position.y = 0.6; g.add(sp);
     S.rm.push(W.tick((t, dt) => (sp.rotation.y += dt * 0.8)));
-    return { async set(id) { const v = ++ver; const o = await thing(id, 1.5); if (v !== ver) return; if (cur) sp.remove(cur); cur = o; sp.add(o); W.pop(g, 0.15); } };
+    return { async set(id) { const v = ++ver; const o = await thing(id, size); if (v !== ver) return; if (cur) sp.remove(cur); cur = o; sp.add(o); W.pop(g, 0.15); } };
   }
   const font = (x, px, bold = true) => (x.font = `${bold ? 'bold ' : ''}${px}px "Nunito","Arial",sans-serif`);
 
@@ -428,11 +428,11 @@
 
   // ───── 3. letters: әріп жәшіктері ─────
   TYPES.letters = async (t, s) => {
-    const H = hud({ title: 'Жәшіктерді дұрыс ретпен аш' });
-    const B = board(s.at(10, 0), s.yawTo + Math.PI, 4.6, 2.2);
-    const pic = pictureStand(s.at(9.5, -3.8));
-    let wi = 0, pos = 0, crates = [];
-    const draw = () => B.draw((x, w, h) => {
+    const H = hud({ title: 'Суретке қара. Әріптерді ретімен бас' });
+    const B = board(s.at(9.5, 0), s.yawTo + Math.PI, 4.6, 2.2);
+    const pic = pictureStand(s.at(9.5, -3.6), 2.6); lbl(anchor(s.at(9.5, -3.6), 3.4), 'Бұл не?', 'big');
+    let wi = 0, pos = 0, crates = [], miss = 0;
+    const draw = () => wi < t.words.length && B.draw((x, w, h) => {
       const [wd] = t.words[wi];
       const sw = Math.min(110, (w - 80) / wd.length);
       for (let k = 0; k < wd.length; k++) {
@@ -443,31 +443,34 @@
     });
     const build = async () => {
       pic.set(t.words[wi][1]);
-      crates.forEach((c) => W.remove(c.g)); crates = [];
+      crates.forEach((c) => { W.remove(c.g); c.off && c.off(); }); crates = [];
       const wd = t.words[wi][0], letters = E.shuffle([...wd, ...t.extra]);
       const tpl = (await W.spawn('crate', { h: 0.9 })).obj; if (!live(s)) return;
       const n = letters.length;
       letters.forEach((L, k) => {
-        const ang = (k / Math.max(1, n - 1) - 0.5) * 2.2, p = s.at(4 + Math.cos(ang) * 2.5, Math.sin(ang) * 6.2);
+        const per = Math.ceil(n / 2), row = Math.floor(k / per), col = k % per, cnt = row ? n - per : per, p = s.at(3.6 + row * 2.4, (col - (cnt - 1) / 2) * 2.1 + (row ? 0.5 : -0.5));
         const box = k ? tpl.clone(true) : tpl; const g = grp2(box); placeObj(g, p); faceTo(g, s.at(0, 0));
-        const lid = sprite(letterTex('?', '#ffe7a6'), 0.6); lid.position.y = 1.3; g.add(lid);
+        const lid = sprite(letterTex(L, '#ffe7a6'), 0.85); lid.position.y = 1.45; g.add(lid);
         const c = { L, g, lid, open: false };
-        click(g, async () => {
-          if (c.open || s.busy) return;
+        c.off = click(g, async () => {
+          if (c.open || s.busy || wi >= t.words.length || !crates.includes(c) || pos >= t.words[wi][0].length) return;
           if (!(await walkTo(p, 1.5))) return;
           W.pop(g, 0.2); heroAct();
           const ls = sprite(letterTex(L), 0.8); ls.position.set(p.x, p.y + 1.2, p.z); S.g.add(ls);
           await W.flyTo(ls, new T.Vector3(p.x, p.y + 2.6, p.z), 0.35, 0);
           if (!live(s)) return;
+          if (wi >= t.words.length || !crates.includes(c)) { W.remove(ls); return; }
           if (L === t.words[wi][0][pos]) {
-            c.open = true; g.remove(lid); E.sfx.ok(); pos++;
+            c.open = true; g.remove(lid); E.sfx.ok(); pos++; miss = 0;
             await W.flyTo(ls, B.obj.position.clone().setY(B.obj.position.y + 2.3), 0.5, 1); W.remove(ls); draw();
             if (pos >= t.words[wi][0].length) {
               W.sparkle(B.obj.position, 0xffd23f, 26); await sayWait(t.words[wi][0].toLowerCase(), 1800); if (!live(s)) return;
               wi++; pos = 0; if (wi >= t.words.length) return s.ctx.done();
               H.set(`Сөз: <b>${wi + 1} / ${t.words.length}</b>`); draw(); build();
             }
-          } else { await W.flyTo(ls, new T.Vector3(p.x, p.y + 1.2, p.z), 0.3, 0); W.remove(ls); bad(g, 'letter_no'); }
+          } else { await W.flyTo(ls, new T.Vector3(p.x, p.y + 1.2, p.z), 0.3, 0); W.remove(ls); bad(g, 'letter_no');
+            // 2 қатеден кейін керек әріпті көрсетеміз
+            if (++miss >= 2) { const need = crates.find((x) => !x.open && x.L === t.words[wi][0][pos]); if (need) { W.pop(need.g, 0.35); W.sparkle(need.g.position.clone().setY(need.g.position.y + 1.4), 0xffd23f, 18); } } }
         }, { L });
         crates.push(c);
       });

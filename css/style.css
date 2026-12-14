@@ -597,3 +597,8 @@ details.howto summary{cursor:pointer;font-weight:700;display:flex;align-items:ce
 #bookFrame #bkClose{position:absolute;right:16px;top:16px;z-index:2}
 @media print{body *{visibility:hidden}#s-teacher,#s-teacher *{visibility:visible}#s-teacher{position:absolute;inset:0;background:#fff}.pg-scroll{position:static;overflow:visible}}
 @media (max-width:700px){.bar{grid-template-columns:130px 1fr 70px}}
+/* жеке код */
+.restore{margin-top:14px;padding-top:12px;border-top:1px dashed rgba(0,0,0,.15)}
+.restore .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.restore .err{display:block;min-height:1.2em;color:#b4232a;margin-top:4px}
+.key-code{font-size:1.6em;letter-spacing:.12em;font-family:monospace;background:#fff6dc;padding:2px 10px;border-radius:8px}

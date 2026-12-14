@@ -48,7 +48,7 @@
     // Оқушы прогресі
     async pushStudent(p) {
       if (!p || !p.cls) return;
-      const data = { grade: p.grade, answers: p.answers, route: p.route, progress: p.progress, skills: p.skills || {}, types: p.types || {}, moods: p.moods || {}, updated: new Date().toISOString() };
+      const data = { key: p.key || '', grade: p.grade, answers: p.answers, route: p.route, progress: p.progress, skills: p.skills || {}, types: p.types || {}, moods: p.moods || {}, updated: new Date().toISOString() };
       await req('PATCH', `classes/${p.cls}/students/${p.id}`, enc({ name: p.name, data: JSON.stringify(data) }));
     },
     async listStudents(code) {
@@ -61,13 +61,25 @@
       return out;
     },
   });
+  // Әр оқушының жеке бұлттық жазбасы: learners/{жеке код}. Код арқылы кез келген құрылғыда траекторияны қалпына келтіруге болады.
+  C.newKey = newCode;
+  const pack = (p) => ({ id: p.id, grade: p.grade, answers: p.answers, route: p.route, progress: p.progress, skills: p.skills || {}, types: p.types || {}, moods: p.moods || {}, cls: p.cls || '', clsName: p.clsName || '', created: p.created || '', updated: new Date().toISOString() });
+  C.pushLearner = async (p) => {
+    if (!p || p.id === 'demo') return;
+    if (!p.key) p.key = newCode();
+    await req('PATCH', `learners/${p.key}`, enc({ name: p.name, data: JSON.stringify(pack(p)) }));
+  };
+  C.getLearner = async (key) => {
+    try { const d = dec(await req('GET', `learners/${norm(key)}`)); const o = parse(d.data, null); if (!o) return null; return Object.assign(o, { name: d.name, key: norm(key) }); }
+    catch (e) { if (e.status === 404) return null; throw e; }
+  };
   // Кезекпен, қатесіз синхрондау (интернет жоқ болса — кейін қайталайды)
   let busy = false, again = false;
   C.sync = async (p) => {
-    if (!p || !p.cls) return;
+    if (!p || p.id === 'demo') return;
     if (busy) { again = true; return; }
     busy = true;
-    try { await C.pushStudent(p); p.synced = Date.now(); } catch (e) { console.warn('sync', e.message); }
+    try { await C.pushLearner(p); if (p.cls) await C.pushStudent(p); p.synced = Date.now(); try { E.store.save(); } catch (e) {} } catch (e) { console.warn('sync', e.message); }
     busy = false; if (again) { again = false; C.sync(p); }
   };
 })();

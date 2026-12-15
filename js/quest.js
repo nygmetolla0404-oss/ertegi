@@ -196,7 +196,7 @@
         return { tree: k, off: [Math.sin(ang) * f.r, h, Math.cos(ang) * f.r] };
       });
     }
-    const inBin = [];
+    const inBin = []; let pending = 0;
     const update = () => { binL.el.querySelector('span').textContent = inBin.length; };
     const sl = E.shuffle(list); list.splice(0, list.length, ...sl);
     const items = await Promise.all(list.map((e) => thing(e)));
@@ -212,16 +212,19 @@
         if (s.busy || it.done) return;
         if (!(await walkTo(walkP || obj.position, walkP ? 1.6 : 1.3))) return;
         if (e !== t.item) return bad(obj, 'not_this');
+        if (it.done) return; pending++;
         if (walkP) { const hp = W.heroPos(); await W.flyTo(obj, new T.Vector3(hp.x, W.H(hp.x, hp.z) + 0.2, hp.z), 0.45, 0.2); }
         it.done = true; heroAct(); E.sfx.drop();
         const k = inBin.length, to = bp.clone(); to.y += 0.35 + Math.floor(k / 5) * 0.25; to.x += ((k % 5) - 2) * 0.28 * (t.bin === 'pen' ? 3 : 1); to.z += ((k % 3) - 1) * 0.2 * (t.bin === 'pen' ? 4 : 1);
         inBin.push(it); update();
-        await W.flyTo(obj, to, 0.55, 2);
+        await W.flyTo(obj, to, 0.55, 2); pending--;
         if (t.bin !== 'pen') obj.scale.multiplyScalar(0.7);
       }, { e });
     });
     H.btn(ic('undo') + ' Қайтару', 'ghost sm', async () => { const it = inBin.pop(); if (!it) return; it.done = false; update(); if (t.bin !== 'pen') it.obj.scale.multiplyScalar(1 / 0.7); await W.flyTo(it.obj, it.home, 0.5, 2); });
-    H.btn(ic('check') + ' Дайын', 'gold', () => {
+    H.btn(ic('check') + ' Дайын', 'gold', async () => {
+      for (let i = 0; i < 30 && pending > 0; i++) await E.sleep(100);
+      if (!live(s)) return;
       if (inBin.length === t.n) { good(bp); s.ctx.done(); }
       else { bad(bin); E.toast(`${t.binLabel}: ${inBin.length}. Керегі — ${t.n}.`); }
     });
@@ -802,6 +805,101 @@
     });
   };
 
+  // ───── Таңдау кубиктері: 3 жауап — бала дұрысына барады (quiz, crossword) ─────
+  async function choiceCubes(s, opts, correct, o = {}) {
+    const yaw = s.yawTo + Math.PI, grp = new T.Group(); S.g.add(grp);
+    const tpl = (await W.spawn('crate', { h: 1.1 })).obj; if (!live(s)) return;
+    const n = opts.length, cubes = [];
+    let doneR; const res = new Promise((r) => (doneR = r));
+    opts.forEach((txt, i) => {
+      const p = s.at(4.6, (i - (n - 1) / 2) * 4.2);
+      const box = i ? tpl.clone(true) : tpl; const g = grp2(box); g.position.copy(p); faceTo(g, s.at(0, 0)); grp.add(g);
+      const pl = plate(txt, 3.1, 1.25, { size: 62, bg: '#fff6dc', border: o.border || '#c2410c' }); pl.position.copy(p).setY(p.y + 0.95); pl.rotation.y = yaw; grp.add(pl);
+      const c = { g, pl, i, off: false };
+      const pick = async () => {
+        if (s.busy || c.used || !live(s)) return;
+        if (!(await walkTo(p, 1.9))) return;
+        if (i === correct) {
+          cubes.forEach((x) => (x.used = true)); good(p.clone().setY(p.y + 2)); W.pop(pl, 0.3); heroAct();
+          setTimeout(() => { if (!live(s)) return; cubes.forEach((x) => { x.off(); x.off2(); }); W.remove(grp); doneR(true); }, 900);
+        } else { c.used = true; bad(g, 'try1'); pl.children[0].children.forEach((m) => m.material && m.material.color && m.material.color.multiplyScalar(0.55)); }
+      };
+      c.off = click(g, pick, { opt: i, ok: i === correct ? 1 : 0 });
+      c.off2 = click(pl, pick, { opt: i, ok: i === correct ? 1 : 0, plate: 1 });
+      cubes.push(c);
+    });
+    return res;
+  }
+
+  // ───── quiz: сұрақ тақтасы + жауап кубиктері ─────
+  TYPES.quiz = async (t, s) => {
+    const H = hud({ title: 'Сұраққа жауап бер: дұрыс кубикке бар' });
+    walkTo(s.at(-0.5, 0), 0.4);
+    const B = board(s.at(9.5, 0), s.yawTo + Math.PI, 7, 3);
+    for (let qi = 0; qi < t.qs.length; qi++) {
+      const [q, opts, ok] = t.qs[qi];
+      H.set(`<div class="qbig">${E.esc(q)}</div><small>Сұрақ ${qi + 1} / ${t.qs.length}</small>`);
+      B.draw((x, w, h) => { const tx = textTex(q, w, h, { bg: '#fff8e6', border: '#1c64d8', size: 64 }).userData.c; x.drawImage(tx, 0, 0); });
+      if (qi) await sayWait(q, 7000); else E.guide.queue(q); if (!live(s)) return;
+      // жауаптарды араластырамыз (дұрысы әр жолы әр жерде)
+      const ord = E.shuffle(opts.map((o, i) => i));
+      const r = await choiceCubes(s, ord.map((i) => opts[i]), ord.indexOf(ok)); if (!r || !live(s)) return;
+    }
+    s.ctx.done();
+  };
+
+  // ───── crossword: сөзжұмбақ (кілт сөз тігінен) ─────
+  TYPES.crossword = async (t, s) => {
+    const H = hud({ title: 'Сөзжұмбақты шеш: дұрыс сөз кубигін таңда' });
+    walkTo(s.at(-0.5, 0), 0.4);
+    const rows = t.rows, K = Math.max(...rows.map((r) => r[2]));
+    const L = Math.max(...rows.map((r) => K - r[2] + r[1].length));
+    const B = board(s.at(9.5, 0), s.yawTo + Math.PI, 7.6, 3.8);
+    const filled = rows.map(() => false);
+    const draw = (cur) => B.draw((x, w, h) => {
+      const top = 70, cs = Math.min((w - 140) / (L + 1), (h - top - 30) / rows.length), x0 = 70 + cs;
+      x.fillStyle = '#1d2350'; font(x, 40); x.textAlign = 'left'; x.textBaseline = 'middle';
+      x.fillText(cur != null ? `${cur + 1}. ${rows[cur][0]}` : t.done || 'Жарайсың!', 30, 36);
+      rows.forEach(([clue, ans, ki], r) => {
+        const off = K - ki; x.fillStyle = '#1d2350'; font(x, cs * 0.45); x.textAlign = 'right'; x.fillText(String(r + 1), x0 + off * cs - 8, top + r * cs + cs / 2);
+        [...ans].forEach((ch, k) => {
+          const cx = x0 + (off + k) * cs, cy = top + r * cs, key = off + k === K;
+          x.fillStyle = r === cur ? '#fff1b8' : key ? '#cfe3ff' : '#ffffff'; x.fillRect(cx, cy, cs, cs);
+          x.lineWidth = 3; x.strokeStyle = key ? '#1c64d8' : '#4aa3c7'; x.strokeRect(cx, cy, cs, cs);
+          if (filled[r] || (key && t.showKey)) { x.fillStyle = key ? '#1c3faa' : '#1d2350'; font(x, cs * 0.62); x.textAlign = 'center'; x.fillText(ch, cx + cs / 2, cy + cs / 2 + 2); }
+        });
+      });
+    });
+    for (let r = 0; r < rows.length; r++) {
+      H.set(`<div class="qbig">${r + 1}. ${E.esc(rows[r][0])}</div><small>Сөз ${r + 1} / ${rows.length}</small>`); draw(r);
+      await sayWait(rows[r][0], 6000); if (!live(s)) return;
+      const opts = rows[r][3], ord = E.shuffle(opts.map((o, i) => i));
+      const ok = await choiceCubes(s, ord.map((i) => opts[i]), ord.indexOf(0), { border: '#1c64d8' }); if (!ok || !live(s)) return;
+      filled[r] = true; E.sfx.ok(); draw(r);
+    }
+    draw(null); W.sparkle(B.obj.position.clone().setY(B.obj.position.y + 3), 0x5aa8ff, 30);
+    H.set(`Кілт сөз: <b>${E.esc(t.key)}</b>`);
+    await sayWait(t.key.toLowerCase(), 2500); if (live(s)) s.ctx.done();
+  };
+
+  // ───── pairs: жұбын тап (тақтайшаны тасып, тұғырға қой) ─────
+  TYPES.pairs = async (t, s) => {
+    hud({ title: t.title || 'Әр тақтайшаны өз жұбына апар' });
+    const n = t.pairs.length, yaw = s.yawTo + Math.PI;
+    const who = await Promise.all((t.who || []).map((k) => (MODELS[k] ? W.spawn(k).then((a) => a.obj) : thing(k))));
+    if (!live(s)) return;
+    const slots = t.pairs.map(([a], i) => {
+      const p = s.at(8.5, (i - (n - 1) / 2) * 3);
+      const g = grp2(post(0.9, 0x9aa0ae)); placeObj(g, p);
+      const head = plate(a, 2.2, 0.8, { bg: '#e3f0ff', border: '#1c64d8', size: 60 }); head.position.copy(p).setY(p.y + 2.5); head.rotation.y = yaw; S.g.add(head);
+      if (who[i]) { const wp = s.at(10.3, (i - (n - 1) / 2) * 3); placeObj(who[i], wp); faceTo(who[i], s.at(0, 0)); }
+      return { obj: g, p, key: i, snap: p.clone().setY(p.y + 0.95), rot: yaw };
+    });
+    const pts = scatter(n, 0, 4.5, -5.5, 5.5, [[0, 0, 1.8]]);
+    const tokens = E.shuffle(t.pairs.map(([, b], i) => ({ b, i }))).map(({ b, i }, k) => { const o = plate(b, 2, 0.8, { size: 60 }); placeObj(o, s.at(pts[k][0], pts[k][1])); o.rotation.y = yaw; return { obj: o, key: i }; });
+    slotGame(s, tokens, slots, { placed: (it) => (it.obj.children[0].position.y = 0.45) });
+  };
+
   // ───── read: 3D кітап ─────
   TYPES.read = async (t, s) => {
     const H = hud({ title: 'Кітапты оқып, сөздерді бас' });
@@ -839,6 +937,7 @@
     W.follow.dist = 9;
     const upd = () => H.set(`Табылды: <b>${got} / ${need}</b>`); upd();
     H.btn(ic('sound') + ' Мәтінді тыңда', 'ghost sm', () => E.guide.say(t.text));
+    s.dbg = { rects, words, c, isT, pageL };
     click(pageL, (h) => {
       if (!h || !h.uv) return;
       const px = h.uv.x * c.width, py = (1 - h.uv.y) * c.height;

@@ -36,6 +36,11 @@ def check():
                 if k['type'] == 'grid':
                     assert all(len(r) == len(k['pat'][0]) for r in k['pat'])
                     if k['mode'] == 'mirror': assert all(r == r[::-1] for r in k['pat'])
+                if k['type'] == 'quiz':
+                    for q in k['qs']: assert len(q[1]) == 3 and 0 <= q[2] < 3, q
+                if k['type'] == 'crossword':
+                    K = max(r[2] for r in k['rows'])
+                    for i, r in enumerate(k['rows']): assert r[1][r[2]] == k['key'][i] and r[3][0] == r[1], r
                 if k['type'] == 'read' and 'find' in k:
                     words = [w.strip('.,—«»!?').lower() for w in k['text'].split()]
                     for f in k['find']: assert f.lower() in words, (t['id'], f)
@@ -54,6 +59,8 @@ def spoken():
                 if k['type'] == 'order': out += k['cards']
                 if k['type'] == 'letters': out += [w[0].lower() for w in k['words']]
                 if k['type'] == 'read': out.append(k['text'])
+                if k['type'] == 'quiz': out += [q[0] for q in k['qs']]
+                if k['type'] == 'crossword': out += [r[0] for r in k['rows']] + [k['key'].lower()]
     return out
 
 def fname(text): return hashlib.md5(text.encode()).hexdigest()[:12]

@@ -653,7 +653,7 @@
       const badge = st.done ? tickSvg : o.showNums && ri ? String(ri) : starSvg;
       let L = null;
       if (!o.title) {
-        L = W.label(g.userData.tip, `<div class="mp-tag"><b>${esc(tl.title)}</b><small>${esc(tl.geo[2])}</small></div><div class="mp-num">${badge}</div>`, 'mp-pin' + (st.next ? ' mp-next' : '') + (st.done ? ' mp-done' : ''), () => fly(tl.id));
+        L = W.label(g.userData.tip, `<div class="mp-tag"><b>${esc(tl.title)}</b><small>${tl.city ? 'Оқулық · ' + esc(tl.city) + ' · ' + esc(tl.topic) : esc(tl.geo[2])}</small></div><div class="mp-num">${badge}</div>`, 'mp-pin' + (tl.city ? ' mp-book' : '') + (st.next ? ' mp-next' : '') + (st.done ? ' mp-done' : ''), () => fly(tl.id));
         L.el.style.setProperty('--mpc', tl.color);
         L.el.addEventListener('mouseenter', () => g.userData.hover(true)); L.el.addEventListener('mouseleave', () => g.userData.hover(false));
       }

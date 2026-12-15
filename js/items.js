@@ -65,6 +65,7 @@
   Object.keys(GEMC).forEach((k) => (B['gem_' + k] = () => B.gem(GEMC[k])));
 
   window.ITEM_NAME = {
+    notebook: 'дәптер', pencil: 'қарындаш', hammer: 'балға', saw: 'ара', nail: 'шеге', planks: 'тақтай', birdhouse: 'құс ұясы', cheese: 'ірімшік', cake: 'торт', desk: 'парта', blackboard: 'тақта', mouse: 'тышқан',
     apple: 'алма', pear: 'алмұрт', strawberry: 'құлпынай', tomato: 'қызанақ', cucumber: 'қияр', broccoli: 'брокколи', corn: 'жүгері', banana: 'банан', lemon: 'лимон', carrot: 'сәбіз', mushroom: 'саңырауқұлақ', nut: 'жаңғақ',
     bottle: 'бөтелке', can: 'банка', paper: 'газет', bag: 'пакет', drop: 'тамшы', fish: 'балық', frog: 'бақа', duck: 'үйрек', scarf: 'орамал', book: 'кітап', teapot: 'шәйнек', flower: 'гүл', ball: 'доп',
     coin: 'теңге', sack: 'қапшық', jug: 'құмыра', rock: 'тас', cactus: 'кактус', shell: 'бақалшақ', crab: 'шаян', star: 'жұлдыз', moon: 'ай', wheat: 'масақ', leaf: 'жапырақ', log: 'бөрене', honey: 'бал',
@@ -81,7 +82,7 @@
   window.makeItem = async (id, scale = 1) => {
     const MM = window.MODELS || {}; const mk = ALIAS[id] && MM[ALIAS[id]] ? ALIAS[id] : MM[id] ? id : null;
     if (mk && !B[id + '_force']) {
-      const a = await W.spawn(mk, { h: (HEIGHT[id] || (MM[mk].h < 1.2 ? MM[mk].h : 0.6)) * scale, tint: TINT[id] });
+      const a = await W.spawn(mk, { h: (HEIGHT[id] || (MM[mk].fit === 'max' || MM[mk].h < 1.2 ? MM[mk].h : 0.6)) * scale, tint: TINT[id] });
       a.obj.userData.actor = a; a.obj.userData.item = id; return a.obj;
     }
     let o;

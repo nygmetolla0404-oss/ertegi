@@ -59,7 +59,7 @@
     if (m.rotY) inner.rotation.y = m.rotY;
     bob.add(inner);
     const box = new T.Box3().setFromObject(inner), size = box.getSize(new T.Vector3());
-    inner.scale.multiplyScalar((o.h || m.h || 1.5) / (size.y || 1));
+    inner.scale.multiplyScalar((o.h || m.h || 1.5) / ((m.fit === 'max' ? Math.max(size.x, size.y, size.z) : size.y) || 1));
     inner.updateMatrixWorld(true);
     const b2 = new T.Box3().setFromObject(inner), c2 = b2.getCenter(new T.Vector3());
     inner.position.x -= c2.x; inner.position.z -= c2.z; inner.position.y -= b2.min.y;
@@ -200,7 +200,9 @@
   function setMouse(e) { mp.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(mp, cam); }
   function pick(e) {
     setMouse(e);
-    const hits = ray.intersectObjects(clicks.map((c) => c.obj), true);
+    // Сахнадан алынған (жойылған) заттар басуды ұстап қалмауы керек
+    const inScene = (o) => { while (o) { if (o === scene) return true; o = o.parent; } return false; };
+    const hits = ray.intersectObjects(clicks.filter((c) => inScene(c.obj)).map((c) => c.obj), true);
     // Тапсырма заттары (userData.q) басымдыққа ие: кейіпкер не жануар алдында тұрса да, бала басқан зат таңдалады
     let first = null;
     for (const h of hits) { let o = h.object; let c = null; while (o && !(c = clicks.find((x) => x.obj === o))) o = o.parent; if (c) { if (c.obj.userData.q) { c.lastHit = h; return c; } if (!first) first = [c, h]; } }
@@ -336,6 +338,7 @@
     mountain: { g: ['#d6e4fa', '#ffffff'], path: '#8a94ad', sky: ['#0a4fd6', '#cfe6ff'], fog: 0xd2e4ff, amp: 3, peaks: true, props: [['pineS', 60], ['rockS', 28]] },
     island: { g: ['#e6b23e', '#f7d37a'], path: '#c08a3a', sky: ['#00a2d6', '#c4f3ff'], fog: 0xbff0ff, amp: 1.5, sea: true, props: [['palm', 34], ['rock', 14], ['bush', 14], ['flowers', 20]] },
     sky: { g: ['#f2e8ff', '#ffffff'], path: '#ffb81f', sky: ['#5a2dff', '#ffa6e0'], fog: 0xeccdff, amp: 2, clouds: true, props: [['cloudS', 45], ['flowers', 20]] },
+    aul: { g: ['#3a9e2a', '#8fd14a'], path: '#c99a52', sky: ['#1a7cff', '#cfeaff'], fog: 0xcfeaff, amp: 1.6, props: [['poplar', 34], ['tree', 14], ['yurt', 6], ['bush', 18], ['flowers', 50], ['haystack', 4], ['rock', 6]] },
     river: { g: ['#1f9e2a', '#56cc2e'], path: '#c99a52', sky: ['#0a78ff', '#bfe9ff'], fog: 0xbfe9ff, amp: 2, river: true, props: [['poplar', 38], ['reed', 45], ['bush', 22], ['flowers', 45], ['tree', 10]] },
   };
   const PROP = {
@@ -433,6 +436,18 @@
     if (goal.userData.spin) W.tick((t) => (goal.userData.spin.rotation.z = t));
     const gm = new T.Object3D(); gm.position.set(gp.x, gp.y + 5, gp.z); root.add(gm);
     label(gm, `<div class="tag"><b>${tl.reward[0]} Мақсат</b><small>${tl.reward[1]}</small></div>`, 'st');
+    // Қала белгісі (оқулық тақырыбы) және мектеп заттары
+    if (tl.city) {
+      const sp = route.getPoint(0.03); sp.y = Hf(sp.x, sp.z);
+      const sg = grp(mesh(new T.BoxGeometry(0.2, 3.2, 0.2), 0x5e3a1a, -2.4, 1.6, 0), mesh(new T.BoxGeometry(0.2, 3.2, 0.2), 0x5e3a1a, 2.4, 1.6, 0));
+      const c = document.createElement('canvas'); c.width = 1024; c.height = 400; const x = c.getContext('2d');
+      x.fillStyle = tl.color; x.fillRect(0, 0, 1024, 400); x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = '900 150px Montserrat, Arial'; x.fillText(tl.city.toUpperCase(), 512, 180); x.font = '700 64px Montserrat, Arial'; x.fillText(tl.topic || '', 512, 320);
+      const tx = new T.CanvasTexture(c); tx.encoding = T.sRGBEncoding;
+      const pl = new T.Mesh(new T.PlaneGeometry(5.2, 2), new T.MeshBasicMaterial({ map: tx })); pl.position.set(0, 3.2, 0.12); sg.add(pl); const pb = pl.clone(); pb.rotation.y = Math.PI; pb.position.z = -0.12; sg.add(pb);
+      sg.add(mesh(new T.BoxGeometry(5.5, 2.2, 0.15), 0x5e3a1a, 0, 3.2, 0));
+      const nx = route.getPoint(0.06); sg.position.set(sp.x + 3.2, sp.y, sp.z + 3.2); sg.rotation.y = Math.atan2(nx.x - sp.x, nx.z - sp.z) + Math.PI; root.add(sg);
+    }
+    for (const [k, dx, dz, ry] of tl.decor || []) { const a = await W.spawn(k); if (gen !== g0) return; a.obj.position.set(gp.x + dx, Hf(gp.x + dx, gp.z + dz), gp.z + dz); a.obj.rotation.y = ry || 0; root.add(a.obj); }
     const need = [...tl.cast, tl.hero, o.pal].filter((k) => k && MAN[k]);
     await W.preload(need);
     if (gen !== g0) return;

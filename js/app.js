@@ -29,6 +29,17 @@
   const prog = (p, id) => (p.progress[id] = p.progress[id] || { lv: [null, null, null, null] });
   const lvDone = (p, id) => prog(p, id).lv.filter((x) => x != null).length;
   const taleDone = (p, id) => lvDone(p, id) === 4;
+  // ── Бағалау: әр тапсырма 1–3 жұлдыз = 1–3 балл. Пайыз → 5 балдық баға (85/65/40 шегі)
+  const MARK_TXT = { 5: 'өте жақсы', 4: 'жақсы', 3: 'қанағаттанарлық', 2: 'әлі жаттығу керек' };
+  const markOf = (pc) => (pc >= 85 ? 5 : pc >= 65 ? 4 : pc >= 40 ? 3 : 2);
+  function gradeOf(p, id) {
+    const t = E.tale(id), g = p && p.progress && p.progress[id]; if (!t || !g) return null;
+    let sc = 0, mx = 0, n = 0; const rows = [];
+    t.levels.forEach((L, i) => { const st = g.lv[i]; if (st == null) return; n++; L.tasks.forEach((k, j) => { const v = (g.ts && g.ts[i + '_' + j]) || st; sc += v; mx += 3; rows.push({ lv: i, L, k, v }); }); });
+    if (!mx) return null;
+    const pc = Math.round((sc / mx) * 100);
+    return { sc, mx, pc, mark: markOf(pc), n, full: n === 4, rows };
+  }
   const totalStars = (p) => Object.values(p.progress).reduce((a, g) => a + g.lv.reduce((x, y) => x + (y || 0), 0), 0);
   const nextTale = (p) => p.route.find((id) => !taleDone(p, id)) || null;
   const assist = (p, lv) => p && (p.answers.pace === 'slow' || p.answers.pace === 'pair' || ['tired', 'sad'].includes(p.answers.mood) || (p.grade === 2 && lv >= 2) || (p.grade === 3 && lv >= 3));
@@ -118,6 +129,7 @@
   // ───── МЕНІҢ МАРШРУТЫМ ─────
   function showRoute(fresh) {
     const p = ST.me;
+    if (p && p.route) { const miss = D.TALES.map((t) => t.id).filter((id) => !p.route.includes(id)); if (miss.length) { p.route.push(...miss); ST.save(); } }
     W.showMap({ title: true });
     const A = p.answers, sk = D.SKILLS[A.like];
     const pace = { slow: 'Асықпай, кеңестермен орындайсың — әр тапсырмада көмек кеңесі көрініп тұрады.', fast: 'Өзің, жылдам орындайсың — кеңестер тек сұрағанда ғана шығады.', pair: 'Досыңмен бірге орындайсың — әр деңгейде кезектесіп жұмыс істеуге кеңес беріледі.' }[A.pace];
@@ -138,9 +150,11 @@
     const inn = $('.pg-in', body), sk2 = Object.keys(D.SKILLS).map((k) => ({ k, v: pct((p.skills || {})[k]) }));
     inn.insertAdjacentHTML('beforeend', `<div class="sec-h">${ic('chart')} Менің дағдыларым</div>
       <div class="bars">${sk2.map(({ k, v }) => `<div class="bar"><span>${ic(D.SKILLS[k][0])} ${D.SKILLS[k][1]}</span><i><b class="${lvl(v)}" style="width:${v || 0}%"></b></i><em>${v == null ? 'әлі жоқ' : v >= 80 ? 'керемет' : v >= 60 ? 'жақсы' : 'жаттығайық'}</em></div>`).join('')}</div>
+      <div class="sec-h">${ic('trophy')} Менің бағаларым</div><div class="card" id="myGrades">${gradesTable(p)}<p class="muted" style="margin:8px 0 0">Әр тапсырма: қатесіз — 3 жұлдыз, 1–2 қате — 2, көп қате — 1. Балл пайызға айналып, 5 балдық бағаға ауыстырылады (85% → «5», 65% → «4», 40% → «3»).</p></div>
       <div class="sec-h">${ic('school')} Менің сыныбым</div><div id="myCls" class="card cls-card"></div>
       <div class="sec-h">${ic('lock')} Менің жеке кодым</div><div class="card cls-card" id="myKey"><p>Жеке кодың: <b class="key-code">${esc(p.key || '…')}</b></p><p class="muted">Бұл кодты жазып ал. Басқа компьютерде «Тіркелу» бетінде осы кодпен кірсең, бүкіл жолың мен жұлдыздарың қайта ашылады.</p><p class="muted" id="kSt"></p></div>`);
     if (p.id !== 'demo') { const kSt = $('#kSt'); if (!p.key) p.key = CLOUD.newKey(), ST.save(); $('#myKey .key-code').textContent = p.key; CLOUD.pushLearner(p).then(() => { kSt.innerHTML = ic('check') + ' Бұлтта сақталды'; ST.save(); }).catch(() => { kSt.textContent = 'Интернет жоқ — кейін автоматты түрде сақталады.'; }); }
+    $$('[data-gs]', body).forEach((b) => (b.onclick = () => gradeSheet(p, b.dataset.gs)));
     const mc = $('#myCls');
     const joinUI = (msg) => { mc.innerHTML = `<p>${msg || 'Мұғалім сынып кодын берсе, осында енгіз — нәтижелерің мұғалімге көрінеді.'}</p><div class="row"><input class="inp" id="jc" placeholder="ABC123" maxlength="8" style="text-transform:uppercase;max-width:200px"><button class="btn gold" id="jb">${ic('check')} Қосылу</button></div>`;
       $('#jb').onclick = async () => { const c = await CLOUD.getClass($('#jc').value).catch(() => undefined); if (c === undefined) return joinUI('Интернет жоқ сияқты — кейін қайталап көр.'); if (!c) return joinUI('Мұндай код табылмады. Мұғалімнен қайта сұра.'); p.cls = c.code; p.clsName = c.name; ST.save(); CLOUD.sync(p); E.sfx.win(); showRoute(); }; };
@@ -167,7 +181,7 @@
     W.showMap({ route: p ? p.route : undefined, showNums: !!p, done: p ? Object.fromEntries(D.TALES.map((t) => [t.id, taleDone(p, t.id)])) : {}, next: nx, focus: typeof focusId === 'string' ? focusId : nx, onPin: (id) => go('tale', id) });
     $('#mapWho').innerHTML = p ? `<div class="av">${palPic(p)}</div><div><b>${esc(p.name)}</b><small>${p.grade}-сынып · ${optOf('trait', p.answers.trait)[1]}</small></div>` : `<div class="av">${ic('author')}</div><div><b>Қонақ</b><small>Тіркеліп, маршрут ал!</small></div>`;
     $('#mapWho').onclick = () => go(p ? 'route' : 'reg');
-    $('#mapStars').innerHTML = p ? `${ic('star')} ${totalStars(p)} · ${ic('gift')} ${D.TALES.filter((t) => taleDone(p, t.id)).length}/10` : `${ic('star')} 0`;
+    $('#mapStars').innerHTML = p ? `${ic('star')} ${totalStars(p)} · ${ic('gift')} ${D.TALES.filter((t) => taleDone(p, t.id)).length}/${D.TALES.length}` : `${ic('star')} 0`;
     E.guide.say('map_hello');
   }
 
@@ -329,6 +343,7 @@
     const L = cur.tale.levels[cur.lv];
     const st = cur.errs === 0 ? 3 : cur.errs <= 2 ? 2 : 1, tt = L.tasks[cur.ti], me = ST.me;
     cur.taskStars.push(st);
+    { const g = prog(me, cur.tale.id); g.ts = g.ts || {}; const kk = cur.lv + '_' + cur.ti; g.ts[kk] = Math.max(g.ts[kk] || 0, st); }
     me.types = me.types || {}; const ty = (me.types[tt.type] = me.types[tt.type] || [0, 0, 0]); ty[0] += st; ty[1] += 3; ty[2] += cur.errs; me.last = new Date().toISOString(); ST.save();
     window.Q && Q.stop(); document.body.classList.remove('qworld');
     E.confetti(18); W.celebrate();
@@ -349,7 +364,7 @@
     E.sfx.win(); E.confetti(50);
     const gone = W.openBlocker(cur.lv);
     const last = cur.lv === 3, lv = cur.lv;
-    banner(`<span class="bstars">${[1, 2, 3].map((k) => `<i class="${k > stars ? 'off' : ''}">${ic('star')}</i>`).join('')}</span> <b>${lv + 1}-деңгей орындалды!</b>${gone ? ' Жол ашылды.' : ''}`, 5000);
+    banner(`<span class="bstars">${[1, 2, 3].map((k) => `<i class="${k > stars ? 'off' : ''}">${ic('star')}</i>`).join('')}</span> <b>${lv + 1}-деңгей орындалды!</b> Баға: <b class="mk mk${[0, 3, 4, 5][stars]}">${[0, 3, 4, 5][stars]}</b>${gone ? ' · Жол ашылды.' : ''}`, 5000);
     E.guide.say('level_done'); if (gone) E.guide.queue('obstacle_gone');
     if (last) setTimeout(() => cur && finale(), 2600); else openLevel(lv + 1, false, true);
   }
@@ -365,10 +380,13 @@
   function rewardModal() {
     const tl = cur.tale, p = ST.me;
     E.sfx.win(); E.confetti(70);
+    const gr = gradeOf(p, tl.id);
     modal(`<div class="big">${ic('trophy')}</div><h2>Миссия орындалды!</h2><p>Ғажайып сандығыңа жаңа сыйлық түсті: <b>${esc(tl.reward[1])}</b></p>
+      ${gr ? `<div class="grade-box"><div class="mk-big mk${gr.mark}">${gr.mark}</div><div><b>Бағаң: ${gr.mark} (${MARK_TXT[gr.mark]})</b><br>${gr.sc} / ${gr.mx} балл · ${gr.pc}%<br><button class="btn ghost sm" id="gSheet">${ic('print')} Бағалау парағы</button></div></div>` : ''}
       <hr style="border:0;border-top:2px dashed var(--line);margin:18px 0"><p><b>${esc(D.LINES.reflect)}</b></p>
       <div class="moods">${D.FACES.slice(0, 6).map((f) => `<button data-f="${f}">${FACE_SVG(f, 54)}</button>`).join('')}</div>`);
     E.guide.say(['tale_done', 'reflect']);
+    const gs = $('#gSheet'); if (gs) gs.onclick = () => gradeSheet(p, tl.id);
     $$('.moods button').forEach((b) => (b.onclick = () => {
       p.moods[tl.id] = b.dataset.f; ST.save(); CLOUD.sync(p); E.sfx.ok();
       closeModal();
@@ -393,10 +411,30 @@
   function closeModal() { $('#modal').hidden = true; }
   $('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal' && !$('#modal .moods') && !$('#mNext') && !$('#mGo')) closeModal(); });
 
+  // Бағалау парағы (басып шығаруға болады)
+  function gradeSheet(p, id) {
+    const t = E.tale(id), gr = gradeOf(p, id); if (!gr) return E.toast('Әзірге баға жоқ — бір деңгейді орында.');
+    const w = window.open('', '_blank'); if (!w) return E.toast('Жаңа терезе ашылмады');
+    const rows = gr.rows.map((r) => `<tr><td>${r.lv + 1}. ${esc(r.L.t)}</td><td>${esc(TYPE_KZ[r.k.type] || r.k.type)}</td><td>${esc(D.SKILLS[r.k.sk][1])}</td><td>${'★'.repeat(r.v)}${'☆'.repeat(3 - r.v)}</td><td>${r.v} / 3</td><td>${r.v === 3 ? 'Толық орындады' : r.v === 2 ? 'Аздаған қатемен орындады' : 'Көмекпен орындады'}</td></tr>`).join('');
+    w.document.write(`<!DOCTYPE html><html lang="kk"><head><meta charset="utf-8"><title>Бағалау парағы — ${esc(p.name)}</title><style>body{font:15px/1.45 Arial,sans-serif;margin:28px;color:#1d2350}h1{font-size:22px;margin:0 0 4px}table{border-collapse:collapse;width:100%;margin:14px 0}td,th{border:1px solid #c9cfe0;padding:6px 8px;text-align:left}th{background:#eef2fb}.mk{font-size:42px;font-weight:900;border:3px solid #1d2350;border-radius:12px;padding:2px 18px;display:inline-block}.muted{color:#667}</style></head><body>
+      <h1>Бағалау парағы</h1><div class="muted">«Әдебиеттік оқу әлемі: 3D квест арқылы білімге саяхат»</div>
+      <p><b>Оқушы:</b> ${esc(p.name)} · ${p.grade || ''}-сынып${p.clsName ? ' · ' + esc(p.clsName) : ''}<br><b>Миссия:</b> ${esc(t.title)}${t.city ? ' (' + esc(t.city) + ' · ' + esc(t.topic) + ')' : ''}<br><b>Күні:</b> ${new Date().toLocaleDateString('kk-KZ')}</p>
+      <table><tr><th>Деңгей</th><th>Тапсырма түрі</th><th>Дағды</th><th>Жұлдыз</th><th>Балл</th><th>Дескриптор</th></tr>${rows}</table>
+      <p>Жиыны: <b>${gr.sc} / ${gr.mx} балл (${gr.pc}%)</b>${gr.full ? '' : ` · орындалған деңгей: ${gr.n}/4`}</p>
+      <p>Баға: <span class="mk">${gr.mark}</span> — ${MARK_TXT[gr.mark]}</p>
+      <p class="muted">Ауыстыру шкаласы: 85–100% → «5», 65–84% → «4», 40–64% → «3», 0–39% → «2». Жұлдыз: қатесіз — 3, 1–2 қате — 2, 3 және одан көп қате — 1.</p>
+      <script>setTimeout(()=>print(),400)<\/script></body></html>`);
+    w.document.close();
+  }
+  function gradesTable(p) {
+    const list = D.TALES.map((t) => ({ t, g: gradeOf(p, t.id) })).filter((x) => x.g);
+    if (!list.length) return '<p class="muted">Әзірге баға жоқ. Бір деңгейді орындасаң, бағаң осында шығады.</p>';
+    return `<div class="tbl-wrap"><table class="tt grades"><tr><th>Миссия</th><th>Деңгей</th><th>Балл</th><th>%</th><th>Баға</th><th></th></tr>${list.map(({ t, g }) => `<tr><td><b>${esc(t.title)}</b>${t.city ? `<br><small>${esc(t.city)} · ${esc(t.topic)}</small>` : ''}</td><td>${g.n}/4</td><td>${g.sc}/${g.mx}</td><td>${g.pc}%</td><td><b class="mk mk${g.mark}">${g.mark}</b></td><td><button class="btn ghost sm" data-gs="${t.id}">${ic('print')} Парақ</button></td></tr>`).join('')}</table></div>`;
+  }
   function cert() {
     const p = ST.me; if (!p) return;
     const n = D.TALES.filter((t) => taleDone(p, t.id)).length;
-    modal(`<div class="cert"><div class="cert-ic">${ic('trophy')}</div><div class="chip">Ертегі ғажайыптар әлемі</div><h2>СЕРТИФИКАТ</h2>
+    modal(`<div class="cert"><div class="cert-ic">${ic('trophy')}</div><div class="chip">Әдебиеттік оқу әлемі</div><h2>СЕРТИФИКАТ</h2>
       <p style="font-size:17px">Осы сертификат</p><p style="font:700 30px var(--fh);color:var(--coral);margin:4px 0">${esc(p.name)}</p>
       <p>${p.grade}-сынып оқушысына <b>${n}</b> ертегінің миссиясын орындап, <b>${totalStars(p)} жұлдыз</b> жинағаны үшін берілді.</p>
       <p style="font-size:15px">${D.TALES.filter((t) => taleDone(p, t.id)).map((t) => esc(t.reward[1])).join(' · ')}</p>
@@ -412,7 +450,7 @@
     const n = D.TALES.filter((t) => taleDone(p, t.id)).length;
     const sk = p.skills || {};
     $('#chestBody').innerHTML = `<div class="pg-in">
-      <div class="card route-hero"><div class="av">${ic('gift')}</div><div style="flex:1"><small class="chip">Ғажайып сандық</small><h2>${esc(p.name)}: ${n} / 10 сыйлық</h2><div class="badges"><span class="chip">${ic('star')} ${totalStars(p)} жұлдыз</span><span class="chip">${p.answers.pal} серігің</span></div></div>${n ? `<button class="btn gold" id="chCert">${ic('trophy')} Сертификат</button>` : ''}</div>
+      <div class="card route-hero"><div class="av">${ic('gift')}</div><div style="flex:1"><small class="chip">Ғажайып сандық</small><h2>${esc(p.name)}: ${n} / ${D.TALES.length} сыйлық</h2><div class="badges"><span class="chip">${ic('star')} ${totalStars(p)} жұлдыз</span><span class="chip">${p.answers.pal} серігің</span></div></div>${n ? `<button class="btn gold" id="chCert">${ic('trophy')} Сертификат</button>` : ''}</div>
       <div class="ch-grid">${D.TALES.map((t) => { const d = taleDone(p, t.id); return `<div class="ch-item ${d ? '' : 'lock'}"><b style="color:${d ? t.color : '#b9b4a6'}">${ic(d ? 'medal' : 'lock')}</b><div>${esc(t.reward[1])}</div><small>${esc(t.title)}${p.moods[t.id] ? ' · ' + p.moods[t.id] : ''}</small></div>`; }).join('')}</div>
       <div class="sec-h">${ic('chart')} Менің дағдыларым</div>
       <div class="card" style="padding:20px"><div class="skbars">${Object.entries(D.SKILLS).map(([k, [icn, name, c]]) => { const v = sk[k] ? Math.round((sk[k][0] / sk[k][1]) * 100) : 0; return `<div class="skbar"><span>${ic(icn)} ${name}</span><div class="tr"><i style="width:${v}%;background:${c}"></i></div><b>${v}%</b></div>`; }).join('')}</div></div>
@@ -423,7 +461,7 @@
 
   // ───── МҰҒАЛІМГЕ ─────
   // ───── МҰҒАЛІМ КАБИНЕТІ ─────
-  const TYPE_KZ = { collect: 'Санап жинау', sort: 'Топтастыру', give: 'Қажеттілікті табу', drum: 'Буынға бөлу', letters: 'Әріптен сөз құрау', hunt: 'Пішін іздеу', carrysum: 'Қосу, сан құрамы', pattern: 'Заңдылық', program: 'Алгоритм', order: 'Оқиға реті', feel: 'Эмоцияны тану', compare: 'Салыстыру', build: 'Құрастыру', sentence: 'Сөйлем құрау', paint: 'Өрнек, симметрия', read: 'Оқу, ақпарат табу' };
+  const TYPE_KZ = { collect: 'Санап жинау', sort: 'Топтастыру', give: 'Қажеттілікті табу', drum: 'Буынға бөлу', letters: 'Әріптен сөз құрау', hunt: 'Пішін іздеу', carrysum: 'Қосу, сан құрамы', pattern: 'Заңдылық', program: 'Алгоритм', order: 'Оқиға реті', feel: 'Эмоцияны тану', compare: 'Салыстыру', build: 'Құрастыру', sentence: 'Сөйлем құрау', paint: 'Өрнек, симметрия', read: 'Оқу, ақпарат табу', quiz: 'Мәтінді түсіну (сұрақ)', crossword: 'Сөзжұмбақ', pairs: 'Сәйкестендіру' };
   const BOOK = { id: 'book', title: 'Табиғат құбылыстары', sub: 'Интерактивті 3D кітап', url: 'kitap/index.html' };
   const pct = (a) => (a && a[1] ? Math.round((a[0] / a[1]) * 100) : null);
   const lvl = (v) => (v == null ? 'none' : v >= 80 ? 'hi' : v >= 60 ? 'mid' : 'lo');
@@ -443,8 +481,19 @@
     if (!list.length) return `<p class="muted">${cloud ? 'Әзірге оқушы жоқ. Оқушылар тіркелгенде сынып кодын енгізсін.' : 'Бұл құрылғыда оқушы жоқ.'}</p>`;
     return `<div class="tbl-wrap"><table class="tt"><tr><th>Оқушы</th><th>Сынып</th><th>Ертегі</th><th>${ic('star')}</th>${Object.values(D.SKILLS).map((s) => `<th title="${s[1]}">${ic(s[0])}</th>`).join('')}<th>Олқылық → ұсыныс</th>${cloud ? '<th>Соңғы рет</th>' : '<th></th>'}</tr>
       ${list.map((p) => { const g = gapsOf(p); const rec = g.length ? g.map((k) => `<span class="gap">${D.SKILLS[k][1]}</span> → ${talesFor(k).map((t) => esc(t.title)).join(', ')}`).join('<br>') : (Object.keys(p.skills || {}).length ? '<span class="ok">Олқылық жоқ</span>' : '<span class="muted">дерек әлі жоқ</span>');
-        return `<tr><td><b>${esc(p.name)}</b><br><small>${p.answers ? optOf('pace', p.answers.pace)[1] : ''}</small></td><td>${p.grade || ''}</td><td>${D.TALES.filter((t) => p.progress && taleDone(p, t.id)).length}/10</td><td>${p.progress ? totalStars(p) : 0}</td>${heatRow(p)}<td class="rec">${rec}</td>${cloud ? `<td><small>${p.updated ? new Date(p.updated).toLocaleDateString('kk-KZ') : ''}</small></td>` : `<td><button class="btn sm ghost" data-sw="${p.id}">${ic('route')}</button> <button class="btn sm ghost" data-del="${p.id}">${ic('close')}</button></td>`}</tr>`; }).join('')}
+        return `<tr><td><b>${esc(p.name)}</b><br><small>${p.answers ? optOf('pace', p.answers.pace)[1] : ''}</small></td><td>${p.grade || ''}</td><td>${D.TALES.filter((t) => p.progress && taleDone(p, t.id)).length}/${D.TALES.length}</td><td>${p.progress ? totalStars(p) : 0}</td>${heatRow(p)}<td class="rec">${rec}</td>${cloud ? `<td><small>${p.updated ? new Date(p.updated).toLocaleDateString('kk-KZ') : ''}</small></td>` : `<td><button class="btn sm ghost" data-sw="${p.id}">${ic('route')}</button> <button class="btn sm ghost" data-del="${p.id}">${ic('close')}</button></td>`}</tr>`; }).join('')}
     </table></div>`;
+  }
+  // Күнделікке бағалар: оқушы × миссия
+  function marksTable(list) {
+    const ts = D.TALES.filter((t) => list.some((p) => gradeOf(p, t.id)));
+    if (!ts.length) return `<div class="sec-h">${ic('trophy')} Күнделікке бағалар</div><p class="muted">Әзірге баға жоқ: оқушылар деңгейлерді орындағанда автоматты түрде шығады.</p>`;
+    return `<div class="sec-h">${ic('trophy')} Күнделікке бағалар</div>
+      <p class="muted">Әр тапсырма 1–3 балл (жұлдыз). Пайыз → баға: 85–100% «5», 65–84% «4», 40–64% «3», 0–39% «2». * — миссия толық аяқталмаған (орындалған деңгейлер бойынша).</p>
+      <div class="tbl-wrap"><table class="tt grades"><tr><th>Оқушы</th>${ts.map((t) => `<th title="${esc(t.title)}">${esc(t.city || t.title)}</th>`).join('')}<th>Орташа</th></tr>
+      ${list.map((p) => { const gs = ts.map((t) => gradeOf(p, t.id)); const ok = gs.filter(Boolean); const avg = ok.length ? (ok.reduce((a, g) => a + g.mark, 0) / ok.length).toFixed(1) : '—';
+        return `<tr><td><b>${esc(p.name)}</b></td>${gs.map((g) => (g ? `<td title="${g.sc}/${g.mx} балл · ${g.pc}%"><b class="mk mk${g.mark}">${g.mark}</b>${g.full ? '' : '*'} <small>${g.pc}%</small></td>` : '<td class="muted">—</td>')).join('')}<td><b>${avg}</b></td></tr>`; }).join('')}
+      </table></div>`;
   }
   function classSummary(list) {
     if (!list.length) return '';
@@ -484,6 +533,7 @@
         <div class="sec-h">${ic('users')} Осы құрылғыдағы оқушылар</div>
         ${studentTable(local, false)}
         <div class="mbtns" style="justify-content:flex-start"><button class="btn ghost" id="tNew">＋ Жаңа оқушы</button></div>
+        ${marksTable(local)}
         ${classSummary(local)}
         ${methods}
       </div></div>`;
@@ -512,6 +562,7 @@
         <div class="code-box"><small>Оқушыларға осы кодты беріңіз</small><b>${cls.code}</b></div></div>
       <div class="mbtns" style="justify-content:flex-start"><button class="btn ghost sm" id="tRe">${ic('replay')} Жаңарту</button><button class="btn ghost sm" id="tCsv">${ic('chart')} CSV</button><button class="btn ghost sm" id="tPrint">${ic('print')} Басып шығару</button><button class="btn ghost sm" id="tOut">${ic('door')} Шығу</button></div>
       <div class="kpis"><div><b>${list.length}</b><small>оқушы</small></div><div><b>${list.reduce((a, p) => a + D.TALES.filter((t) => p.progress && taleDone(p, t.id)).length, 0)}</b><small>өтілген ертегі</small></div><div><b>${list.filter((p) => gapsOf(p).length).length}</b><small>олқылығы бар</small></div></div>
+      ${marksTable(list)}
       ${classSummary(list)}
       <div class="sec-h">${ic('users')} Оқушылар: дағды картасы</div>
       ${studentTable(list, true)}
@@ -538,8 +589,8 @@
     const n = $('#tNew'); if (n) n.onclick = () => { ST.cur = null; go('reg'); };
   }
   function csvOf(ps, code) {
-    const rows = [['Аты', 'Сынып', 'Ертегілер', 'Жұлдыз', ...Object.values(D.SKILLS).map((s) => s[1]), 'Олқылықтар']];
-    ps.forEach((p) => rows.push([p.name, p.grade, D.TALES.filter((t) => p.progress && taleDone(p, t.id)).length, p.progress ? totalStars(p) : 0, ...Object.keys(D.SKILLS).map((k) => { const v = pct((p.skills || {})[k]); return v == null ? '' : v + '%'; }), gapsOf(p).map((k) => D.SKILLS[k][1]).join(', ')]));
+    const rows = [['Аты', 'Сынып', 'Ертегілер', 'Жұлдыз', ...Object.values(D.SKILLS).map((s) => s[1]), 'Олқылықтар', ...D.TALES.map((t) => 'Баға: ' + (t.city ? t.city + ' — ' : '') + t.title)]];
+    ps.forEach((p) => rows.push([p.name, p.grade, D.TALES.filter((t) => p.progress && taleDone(p, t.id)).length, p.progress ? totalStars(p) : 0, ...Object.keys(D.SKILLS).map((k) => { const v = pct((p.skills || {})[k]); return v == null ? '' : v + '%'; }), gapsOf(p).map((k) => D.SKILLS[k][1]).join(', '), ...D.TALES.map((t) => { const g = gradeOf(p, t.id); return g ? g.mark + (g.full ? '' : '*') + ` (${g.pc}%)` : ''; })]));
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + rows.map((r) => r.join(';')).join('\n')], { type: 'text/csv' })); a.download = `ertegi-${code || 'local'}.csv`; a.click();
   }
 
@@ -570,7 +621,7 @@
       <div class="row"><span>${ic('school')}</span><div><small>Білім беру ұйымы</small>${esc(A.school)}</div></div>
       <div class="row"><span>${ic('author')}</span><div><small>Лауазымы</small>${esc(A.role)}</div></div>
       <div class="row"><span>${ic('book')}</span><div><small>Пәні</small>${esc(A.subject)}</div></div>
-      <div class="row"><span>${ic('spark')}</span><div><small>Педагогикалық идея</small>«Ертегі ғажайыптар әлемі» — әдебиеттік оқу сабағында 3D ертегі-квест арқылы оқушының жеке білім траекториясын қалыптастыру</div></div>
+      <div class="row"><span>${ic('spark')}</span><div><small>Педагогикалық идея</small>«Әдебиеттік оқу әлемі: 3D квест арқылы білімге саяхат» — әдебиеттік оқу сабағында 3D ертегі-квест арқылы оқушының жеке білім траекториясын қалыптастыру</div></div>
       <div class="mbtns" style="justify-content:flex-start"><button class="btn gold" data-go="idea">${ic('idea')} Педагогикалық идея</button><button class="btn ghost" data-go="map">${ic('map')} Ертегі әлемі</button></div></div></div>
       <div class="doc" style="margin-top:18px;font-size:13px;color:var(--ink2)"><b>3D модельдер мен текстуралар:</b> ${(window.CREDITS || []).map((c) => `${esc(c[2])} — ${esc(c[0])} (${esc(c[1])})`).join('; ')}. Модельдер poly.pizza сайтынан алынды.</div></div>`;
   }
@@ -581,7 +632,7 @@
     const cnt = {}; D.TALES.forEach((t) => t.levels.forEach((l) => l.tasks.forEach((k) => (cnt[k.sk] = (cnt[k.sk] || 0) + 1))));
     $('#ideaBody').innerHTML = `<div class="pg-in"><div class="doc">
       <small class="chip">«Педагогикалық идеялар фестивалі» · «Шығармашыл толқын» бағыты</small>
-      <h1>«Ертегі ғажайыптар әлемі»</h1>
+      <h1>«Әдебиеттік оқу әлемі: 3D квест арқылы білімге саяхат»</h1>
       <p><i>Әдебиеттік оқу сабағында 3D ертегі-квест арқылы бастауыш сынып оқушысының жеке білім траекториясын қалыптастыру</i></p>
       <h3>Идеяның өзектілігі</h3>
       <p>Бүгінгі бала — цифрлық ортада өсіп келе жатқан ұрпақ. Ертегіні тек оқып, сұраққа жауап беру оған жеткіліксіз: бала кейіпкермен бірге әрекет етіп, шешім қабылдап, өз қолымен бір нәрсе жасағанда ғана мәтін оның тәжірибесіне айналады. Сонымен қатар бір сыныптағы балалардың қызығушылығы, қарқыны мен көңіл-күйі әртүрлі. Сол себепті әр балаға өз маршрутын ұсынатын, қазақ ертегілеріне негізделген интерактивті орта қажет.</p>
@@ -595,7 +646,8 @@
       <li>баланың таңдауына сүйеніп, жеке маршрут пен қолдау деңгейін ұсыну.</li></ul>
       <h3>Жаңашылдығы</h3>
       <ul><li><b>Жеке траектория:</b> тіркелу кезінде бала 6 суретті сұраққа жауап береді (сүйікті орын, қызығушылығы, көңіл-күйі, кейіпкер бейнесі, жұмыс қарқыны, серігі) — жүйе ертегілердің ретін, күшті жағын және кеңес режимін автоматты түрде құрады.</li>
-      <li><b>3D ғажайыптар әлемі:</b> 10 есік — 10 әлем (тау, орман, арал, дала, шөл, үңгір, көл, аспан, өзен, жайлау).</li>
+      <li><b>3D әлем:</b> 10 ертегі-әлем (тау, орман, арал, дала, шөл, үңгір, көл, аспан, өзен, жайлау) және оқулықтың 3 тақырыбы қалаларда: Алматы — «Үлкендерді тыңдаймын» («Мысық пен тышқандар»), Қарағанды — «Мектептегі оқу» («Ауылға келген мұғалім»), Шымкент — «Оқушы Шоқан».</li>
+      <li><b>Бағалау:</b> әр тапсырма 1–3 балл (жұлдыз) → пайыз → 5 балдық баға (85% «5», 65% «4», 40% «3»). Оқушыда — «Менің бағаларым» және басып шығаратын бағалау парағы; мұғалімде — «Күнделікке бағалар» кестесі және CSV.</li>
       <li><b>Аудиогид Алдар:</b> барлық мәтін қазақ тілінде дыбысталады — әлі еркін оқи алмайтын балаға да қолжетімді.</li>
       <li><b>Деңгейлік саралау:</b> әр ертегі 4 деңгейден тұрады — жылыну, 2, 3, 4-сынып.</li></ul>
       <h3>Құрылымы</h3>
@@ -603,7 +655,7 @@
       ${D.TALES.map((t, i) => `<tr><td>${i + 1}</td><td><b>${esc(t.title)}</b></td><td>${esc(t.place)}</td><td>${t.levels.map((l) => esc(l.t)).join(' → ')}</td><td>${esc(t.reward[1])}</td></tr>`).join('')}</table>
       <h3>Дағдылар картасы</h3>
       <div class="skbars">${Object.entries(D.SKILLS).map(([k, [icn, n, c]]) => `<div class="skbar"><span>${ic(icn)} ${n}</span><div class="tr"><i style="width:${(cnt[k] / 20) * 100}%;background:${c}"></i></div><b>${cnt[k]}</b></div>`).join('')}</div>
-      <p style="font-size:14px;color:var(--muted)">Барлығы: 10 ертегі × 4 деңгей × 2 тапсырма = 80 интерактивті тапсырма, 16 тапсырма түрі — бәрі 3D әлемнің ішінде: бала заттарды жинайды, тасиды, құрастырады, жол салады; тест жоқ.</p>
+      <p style="font-size:14px;color:var(--muted)">Барлығы: 13 миссия (10 ертегі + оқулықтың 3 тақырыбы) × 4 деңгей × 2 тапсырма = 104 интерактивті тапсырма, 19 тапсырма түрі (сұрақ-кубиктер, сөзжұмбақ, сәйкестендіру қоса) — бәрі 3D әлемнің ішінде: бала заттарды жинайды, тасиды, құрастырады, жол салады; тест жоқ.</p>
       <h3>Күтілетін нәтиже</h3>
       <ul><li>оқушының оқуға деген ынтасы мен оқу сауаттылығы артады;</li><li>логикалық, алгоритмдік және кеңістіктік ойлау дамиды;</li><li>бала өз сезімін танып, кейіпкерге жанашырлық білдіруді үйренеді;</li><li>мұғалім кабинетінде (сынып коды арқылы, кез келген құрылғыдан) әр баланың дағды картасы, олқылықтары және оларды жоюға арналған ертегі-ұсыныстар көрінеді; мұғалім сыныпқа ертегілер мен «Табиғат құбылыстары» 3D кітабын тағайындайды.</li></ul>
       <div class="mbtns" style="justify-content:flex-start"><button class="btn gold" data-go="map">${ic('map')} Ертегі әлеміне кіру</button><button class="btn ghost" data-go="author">${ic('author')} Автор</button></div>

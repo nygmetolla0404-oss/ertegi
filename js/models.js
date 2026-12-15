@@ -54,6 +54,20 @@ window.MODELS = {
   trashbin: { f: 'trashbin.glb', h: 1.1 }, bucket: { f: 'bucket.glb', h: 0.55 }, cart: { f: 'cart.glb', h: 1.4 }, carpet: { f: 'carpet.glb', h: 0.05 },
   apple_tree: { f: 'apple_tree.glb', h: 3.2 }, house_1: { f: 'house_1.glb', h: 3.6 }, house_2: { f: 'house_2.glb', h: 3.2 }, windmill: { f: 'windmill.glb', h: 4.2 }, well: { f: 'well.glb', h: 1.6 },
   portal_arch: { f: 'portal_arch.glb', h: 3.4 }, campfire: { f: 'campfire.glb', h: 0.9 }, tree_pine: { f: 'tree_pine.glb', h: 5 }, tree_oak: { f: 'tree_oak.glb', h: 4.6 }, bush: { f: 'bush.glb', h: 1.1 }, flowers: { f: 'flowers.glb', h: 0.5 },
+  // Оқулық тақырыптары (Алматы, Қарағанды, Шымкент)
+  mouse: { f: 'mouse.glb', h: 0.7, fit: 'max' }, oldmouse: { f: 'rat.glb', h: 0.5, heroH: 0.6, speed: 4, carryY: 1.2, anims: { idle: 'RatArmature|Rat_Idle', walk: 'RatArmature|Rat_Walk', run: 'RatArmature|Rat_Run', act: 'RatArmature|Rat_Jump' } },
+  blackcat: { f: 'cat.glb', h: 1.1, tint: '#3a3a44' },
+  magzhan: { f: 'young_man.glb', h: 1.25, heroH: 1.25, anims: { idle: 'Man_Idle', walk: 'Man_Walk', run: 'Man_Run', act: 'Man_Clapping' } },
+  shokan: { f: 'young_man.glb', h: 1.3, heroH: 1.3, anims: { idle: 'Man_Idle', walk: 'Man_Walk', run: 'Man_Run', act: 'Man_Clapping' } },
+  teacher: { f: 'young_man.glb', h: 1.85, anims: { idle: 'Man_Idle', walk: 'Man_Walk', act: 'Man_Clapping' } },
+  father: { f: 'farmer.glb', h: 1.8, anims: { idle: 'Idle', walk: 'Walk', act: 'Wave' } },
+  mother: { f: 'woman_dress.glb', h: 1.65, anims: { idle: 'Idle', walk: 'Walk', act: 'Wave' } },
+  grandpa: { f: 'old_man_wizard.glb', h: 1.75, anims: { idle: 'Idle', walk: 'Walk', act: 'PickUp' } },
+  brother: { f: 'young_man.glb', h: 1.6, tint: '#ffe2c2', anims: { idle: 'Man_Idle', walk: 'Man_Walk', act: 'Man_Clapping' } },
+  molla: { f: 'old_man_wizard.glb', h: 1.8, tint: '#e8f0ff', anims: { idle: 'Idle', walk: 'Walk', act: 'PickUp' } },
+  desk: { f: 'desk.glb', h: 1.0 }, blackboard: { f: 'blackboard.glb', h: 1.6 }, notebook: { f: 'notebook.glb', h: 0.5, fit: 'max' }, pencil: { f: 'pencil.glb', h: 0.55, fit: 'max' },
+  hammer: { f: 'hammer.glb', h: 0.6, fit: 'max' }, saw: { f: 'saw.glb', h: 0.7, fit: 'max' }, nail: { f: 'nail.glb', h: 0.45, fit: 'max' }, planks: { f: 'planks.glb', h: 0.8, fit: 'max' }, birdhouse: { f: 'birdhouse.glb', h: 0.9 },
+  cheese: { f: 'cheese.glb', h: 0.45, fit: 'max' }, cake: { f: 'cake.glb', h: 0.45 },
 };
 window.PAL_MODEL = { '🐱': 'cat', '🐶': 'dog', '🐴': 'colt', '🦅': 'eagle', '🐰': 'hare' };
 window.CREDITS = [
@@ -69,5 +83,6 @@ window.CREDITS = [
   ['Google Data Arts Team', 'CC-BY 3.0', 'ұшатын құстар, бүркіт'],
   ['Quaternius (Poly Pizza)', 'CC-BY 3.0', 'қарт кейіпкер'],
   ['jeremy', 'CC-BY 3.0', 'барабан'],
+  ['Poly by Google, Quaternius, CMHT Oculus, jeremy, CreativeTrio, Jarlan Perez, MiniPoly, Kenney', 'CC-BY 3.0 / CC0', 'тышқандар, парта, тақта, дәптер, қарындаш, балға, ара, шеге, тақтай, құс ұясы, ірімшік, торт'],
   ['NASA Visible Earth (three.js)', 'Public domain', 'Жер шары текстуралары'],
 ];

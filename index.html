@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>Ертегі ғажайыптар әлемі · 3D ертегі-квест</title>
+<title>Әдебиеттік оқу әлемі: 3D квест арқылы білімге саяхат</title>
 <meta name="description" content="Бастауыш сыныпқа арналған 3D ертегі-квест: он қазақ ертегісі, төрт деңгей, жеке траектория. Автор: Досмұқанова Балжан Бақытжанқызы, PRIZMA school.">
 <link rel="icon" href="assets/video/guide-poster.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,15 +14,16 @@
 <body class="m-title">
 <canvas id="gl"></canvas>
 <div id="labels"></div>
-<div id="loader"><div class="ld-star"></div><b>Ертегі әлемі ашылып жатыр…</b></div>
+<div id="loader"><div class="ld-star"></div><b>Әдебиеттік оқу әлемі ашылып жатыр…</b></div>
 
 <!-- ТИТУЛ -->
 <section id="s-title" class="screen">
   <div class="t-card">
     <div class="orn-top"></div>
-    <div class="kicker">Әдебиеттік оқу · Бастауыш сынып · 3D ертегі-квест</div>
-    <h1><span>Ертегі</span> ғажайыптар әлемі</h1>
-    <p class="t-sub">Он қазақ ертегісі · әрқайсысы төрт деңгейлі миссия · әр балаға жеке маршрут</p>
+    <div class="kicker">Әдебиеттік оқу · Бастауыш сынып · 3D квест</div>
+    <h1><span>Әдебиеттік оқу</span> әлемі</h1>
+    <p class="t-sub2">3D квест арқылы білімге саяхат</p>
+    <p class="t-sub">10 қазақ ертегісі + оқулықтың 3 тақырыбы (Алматы, Қарағанды, Шымкент) · төрт деңгейлі миссиялар · жеке маршрут · бағалау</p>
     <div class="t-btns">
       <button class="btn big gold" id="btnStart"><i data-ic="play"></i> Саяхатты бастау</button>
       <button class="btn big ghost" data-go="map"><i data-ic="map"></i> Ертегілер картасы</button>
@@ -50,7 +51,7 @@
 <section id="s-map" class="screen hud">
   <div class="map-top">
     <div class="who" id="mapWho"></div>
-    <div class="map-title"><small>Ғажайыптар әлемі</small><b>Порталды басып, ертегіге ұш</b></div>
+    <div class="map-title"><small>Әдебиеттік оқу әлемі</small><b>Порталды басып, миссияға ұш</b></div>
     <div class="stars-pill" id="mapStars"></div>
   </div>
   <div class="map-hint"><i data-ic="mouse"></i> Картаны сүйреп айналдыр · дөңгелекпен жақында</div>
@@ -76,7 +77,7 @@
   <div class="walk-mode" id="walkMode"><button id="wmSelf"><i data-ic="joystick"></i> Өзім жүремін</button><button id="wmAuto"><i data-ic="walk"></i> Авто жол</button></div>
   <div id="joy" title="Джойстик: алға, артқа, оңға, солға"><span class="ar u"><i data-ic="up"></i></span><span class="ar d"><i data-ic="down"></i></span><span class="ar l"><i data-ic="left"></i></span><span class="ar r"><i data-ic="right"></i></span><i></i></div>
   <div class="ctl-hint"><i data-ic="joystick"></i> W A S D · жерді бас — сонда барады</div>
-  <div id="worldLoad" hidden><div class="ld-star"></div><b>Ертегі әлемі жүктеліп жатыр…</b></div>
+  <div id="worldLoad" hidden><div class="ld-star"></div><b>Әлем жүктеліп жатыр…</b></div>
 </section>
 
 <!-- САНДЫҚ / МЕНІҢ ЖОЛЫМ -->

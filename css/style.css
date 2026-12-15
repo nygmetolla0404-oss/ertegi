@@ -613,3 +613,17 @@ table.grades td small{color:#667}
 #qhud .qbig{font-size:20px;font-weight:800;line-height:1.3;color:#1d2350;max-width:560px;margin:2px 0}
 .mp-pin.mp-book .mp-tag{border:2px solid var(--mpc,#1c64d8)}
 .mp-pin.mp-book .mp-tag small{color:var(--mpc,#1c64d8);font-weight:800}
+
+/* Панельдерді жию */
+#qhud .qh-fold .si{transition:.2s}
+#qhud.fold .qh-fold .si{transform:rotate(180deg)}
+#qhud.fold .qh-c{display:none}
+#qhud.fold .qh-top .qh-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+#qhud.fold{padding:6px 10px;min-width:0}
+#hudAll .si{transition:.2s}
+body.hud-min #hudAll .si{transform:rotate(180deg)}
+body.hud-min .tale-name,body.hud-min #walkMode,body.hud-min #panel,body.hud-min .ctl-hint,body.hud-min #guide .g-bubble{display:none}
+body.m-tale.hud-min #dock{transform:translate(-50%,130%);opacity:0;pointer-events:none}
+body.hud-min #qhud .qh-c{display:none}
+body.hud-min #qhud .qh-top .qh-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+#dock{transition:transform .3s,opacity .3s}

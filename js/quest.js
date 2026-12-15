@@ -93,17 +93,20 @@
   const bad = (obj, line) => { E.sfx.bad(); obj && W.shake(obj); S.ctx.err(); if (line) E.guide.say(line); };
 
   // ───── HUD (экранның төменгі жағы) ─────
+  let hudFolded = false;
   function hud(conf) {
     let el = document.getElementById('qhud');
     if (!conf) { if (el) el.classList.remove('on'); return; }
     if (!el) { el = document.createElement('div'); el.id = 'qhud'; document.body.append(el); }
     const sk = D.SKILLS[S.task.sk] || ['', '', '#888'];
     el.innerHTML = `<div class="qh-top"><span class="sktag" style="background:${sk[2]}">${ic(sk[0])} ${sk[1]}</span><b class="qh-t"></b>
-      <button class="qh-say" title="Тыңдау">${ic('sound')}</button><button class="qh-hint" title="Кеңес">${ic('hint')}</button></div>
+      <button class="qh-say" title="Тыңдау">${ic('sound')}</button><button class="qh-hint" title="Кеңес">${ic('hint')}</button><button class="qh-fold" title="Жию / ашу">${ic('up')}</button></div>
       <div class="qh-c"></div><div class="qh-b"></div>`;
     el.querySelector('.qh-t').textContent = conf.title;
     el.querySelector('.qh-say').onclick = () => E.guide.say(S.task.say);
     el.querySelector('.qh-hint').onclick = () => S.ctx.hint();
+    el.querySelector('.qh-fold').onclick = () => { hudFolded = !hudFolded; el.classList.toggle('fold', hudFolded); };
+    el.classList.toggle('fold', hudFolded);
     el.classList.add('on');
     const api = {
       el, c: el.querySelector('.qh-c'),

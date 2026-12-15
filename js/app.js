@@ -225,6 +225,7 @@
     $('#cSay').onclick = () => E.guide.say(say || text || title);
     $('#mGo').onclick = () => { closeModal(); onGo(); };
   }
+  $('#hudAll').onclick = () => { const on = document.body.classList.toggle('hud-min'); $('#hudAll span').textContent = on ? 'Ашу' : 'Жию'; };
   $('#taleBack').onclick = () => { E.guide.stop(); go('map', cur && cur.tale.id); };
 
   function panelIntro() {
